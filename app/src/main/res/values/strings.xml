@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">LifeCare</string>
+    <string name="tagline">Unified Smart Healthcare Ecosystem</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="emergency_sos_disclaimer">LifeCare SOS alerts your authorized contacts and shows nearby hospitals. It does not replace local emergency services (112 / 911 / 108).</string>
+    <string name="ai_safety_disclaimer">AI Health Assistant offers general educational guidance only. It does not diagnose conditions, prescribe medicines, or replace a licensed doctor.</string>
+    <string name="cost_estimate_disclaimer">All healthcare cost figures are indicative estimates for comparison and not guaranteed final hospital quotations.</string>
+    <string name="vitals_disclaimer">Health readings are tracked for personal monitoring and doctor sharing. LifeCare does not automatically diagnose diseases.</string>
+</resources>

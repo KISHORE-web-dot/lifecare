@@ -1,0 +1,6 @@
+{
+  "name": "LifeCare",
+  "description": "All-in-one smart healthcare platform connecting patients, doctors, hospitals, pharmacies, blood donors, and caregivers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

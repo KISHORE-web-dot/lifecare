@@ -1,0 +1,479 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Core user profile, role assignment, accessibility preferences, and consent settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": {
+          "type": "string",
+          "enum": ["PATIENT", "DOCTOR", "HOSPITAL_ADMIN", "PHARMACY_ADMIN", "BLOOD_DONOR", "CAREGIVER", "SUPER_ADMIN"]
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["NONE", "PENDING", "VERIFIED", "REJECTED"]
+        },
+        "preferredLanguage": { "type": "string" },
+        "lowBandwidthMode": { "type": "boolean" },
+        "elderlyMode": { "type": "boolean" },
+        "consentAccepted": { "type": "boolean" },
+        "aiTrainingConsent": { "type": "boolean" },
+        "bloodGroup": { "type": "string" },
+        "allergies": { "type": "string" },
+        "emergencyNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "role", "verificationStatus", "preferredLanguage", "lowBandwidthMode", "elderlyMode", "consentAccepted", "aiTrainingConsent", "createdAt", "updatedAt"]
+    },
+    "MedicineItem": {
+      "title": "MedicineItem",
+      "description": "Smart medicine reminder and inventory item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "dosage": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["DAILY", "WEEKLY", "CUSTOM"] },
+        "scheduleTime": { "type": "string" },
+        "durationDays": { "type": "integer" },
+        "remainingQuantity": { "type": "integer" },
+        "lowStockThreshold": { "type": "integer" },
+        "lastStatus": { "type": "string", "enum": ["PENDING", "TAKEN", "SKIPPED", "MISSED"] },
+        "sharedWithCaregiver": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "dosage", "frequency", "scheduleTime", "durationDays", "remainingQuantity", "lowStockThreshold", "lastStatus", "sharedWithCaregiver", "createdAt", "updatedAt"]
+    },
+    "HealthReading": {
+      "title": "HealthReading",
+      "description": "Personal vital sign reading (BP, glucose, heart rate, weight, temp, SpO2).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "metricType": { "type": "string", "enum": ["BLOOD_PRESSURE", "BLOOD_GLUCOSE", "HEART_RATE", "WEIGHT", "TEMPERATURE", "SPO2"] },
+        "valuePrimary": { "type": "number" },
+        "valueSecondary": { "type": "number" },
+        "unit": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "metricType", "valuePrimary", "unit", "createdAt", "updatedAt"]
+    },
+    "MoodLog": {
+      "title": "MoodLog",
+      "description": "Private mental health mood, sleep, stress, and journal record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "moodScore": { "type": "integer" },
+        "moodLabel": { "type": "string" },
+        "sleepHours": { "type": "number" },
+        "stressLevel": { "type": "integer" },
+        "journalEntry": { "type": "string" },
+        "breathingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "moodScore", "moodLabel", "sleepHours", "stressLevel", "breathingCompleted", "createdAt", "updatedAt"]
+    },
+    "MedicalRecord": {
+      "title": "MedicalRecord",
+      "description": "Digital medical document metadata and access sharing controls.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["PRESCRIPTION", "LAB_REPORT", "XRAY_SCAN", "DISCHARGE_SUMMARY", "VACCINATION", "ALLERGY"] },
+        "fileFormat": { "type": "string", "enum": ["PDF", "JPG", "JPEG", "PNG"] },
+        "summary": { "type": "string" },
+        "recordDate": { "type": "string" },
+        "sharedDoctorNames": { "type": "string" },
+        "accessCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "fileFormat", "recordDate", "accessCount", "createdAt", "updatedAt"]
+    },
+    "EmergencyContact": {
+      "title": "EmergencyContact",
+      "description": "Authorized emergency contact for SOS alerts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "relation": { "type": "string" },
+        "phone": { "type": "string" },
+        "notifyOnSos": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "relation", "phone", "notifyOnSos", "createdAt", "updatedAt"]
+    },
+    "CycleLog": {
+      "title": "CycleLog",
+      "description": "Private women's reproductive health and menstrual cycle log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "startDate": { "type": "string" },
+        "cycleLengthDays": { "type": "integer" },
+        "periodDays": { "type": "integer" },
+        "symptoms": { "type": "string" },
+        "pregnancyWeek": { "type": "integer" },
+        "privateNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "startDate", "cycleLengthDays", "periodDays", "pregnancyWeek", "createdAt", "updatedAt"]
+    },
+    "ChildProfile": {
+      "title": "ChildProfile",
+      "description": "Child profile and immunization tracker.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "childName": { "type": "string" },
+        "dateOfBirth": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "completedVaccinesCsv": { "type": "string" },
+        "certificateNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "childName", "dateOfBirth", "countryCode", "createdAt", "updatedAt"]
+    },
+    "HealthcareExpense": {
+      "title": "HealthcareExpense",
+      "description": "Healthcare cost estimation and expense record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["CONSULTATION", "DIAGNOSTIC", "PROCEDURE", "PHARMACY"] },
+        "estimatedAmount": { "type": "number" },
+        "actualAmount": { "type": "number" },
+        "insuranceProvider": { "type": "string" },
+        "hospitalName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "estimatedAmount", "actualAmount", "createdAt", "updatedAt"]
+    },
+    "AiMessage": {
+      "title": "AiMessage",
+      "description": "Persisted AI Health Assistant conversation message (with consent).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["USER", "ASSISTANT"] },
+        "text": { "type": "string" },
+        "languageCode": { "type": "string" },
+        "flaggedUrgent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sender", "text", "languageCode", "flaggedUrgent", "createdAt", "updatedAt"]
+    },
+    "CaregiverLink": {
+      "title": "CaregiverLink",
+      "description": "Elderly care and family caregiver relationship & check-in state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "caregiverName": { "type": "string" },
+        "caregiverEmail": { "type": "string" },
+        "relationship": { "type": "string" },
+        "elderlyName": { "type": "string" },
+        "canViewMedications": { "type": "boolean" },
+        "canReceiveSos": { "type": "boolean" },
+        "wellnessStatus": { "type": "string", "enum": ["GOOD", "NEEDS_ATTENTION", "PENDING"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "caregiverName", "relationship", "elderlyName", "canViewMedications", "canReceiveSos", "wellnessStatus", "createdAt", "updatedAt"]
+    },
+    "DoctorProfile": {
+      "title": "DoctorProfile",
+      "description": "Doctor directory listing and verification status.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "specialty": { "type": "string" },
+        "location": { "type": "string" },
+        "qualification": { "type": "string" },
+        "experienceYears": { "type": "integer" },
+        "consultationFee": { "type": "number" },
+        "languagesCsv": { "type": "string" },
+        "slotsCsv": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "telemedicineReady": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "specialty", "location", "qualification", "experienceYears", "consultationFee", "verified", "telemedicineReady", "createdAt", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Doctor consultation booking (in-person or rural telemedicine).",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "doctorId": { "type": "string" },
+        "doctorOwnerId": { "type": "string" },
+        "doctorName": { "type": "string" },
+        "specialty": { "type": "string" },
+        "consultationMode": { "type": "string", "enum": ["ONLINE_VIDEO", "ONLINE_AUDIO", "ONLINE_TEXT", "IN_PERSON"] },
+        "slotLabel": { "type": "string" },
+        "feeAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["BOOKED", "RESCHEDULED", "CONFIRMED", "COMPLETED", "CANCELLED"] },
+        "prescriptionNotes": { "type": "string" },
+        "languageCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientId", "patientName", "doctorId", "doctorOwnerId", "doctorName", "specialty", "consultationMode", "slotLabel", "feeAmount", "status", "languageCode", "createdAt", "updatedAt"]
+    },
+    "HospitalProfile": {
+      "title": "HospitalProfile",
+      "description": "Hospital registration, queue metrics, and indicative cost estimates.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "location": { "type": "string" },
+        "departmentsCsv": { "type": "string" },
+        "currentTokenNumber": { "type": "integer" },
+        "activeQueueCount": { "type": "integer" },
+        "avgConsultMinutes": { "type": "integer" },
+        "consultationEstimate": { "type": "number" },
+        "diagnosticEstimate": { "type": "number" },
+        "procedureEstimate": { "type": "number" },
+        "emergencyPhone": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "location", "currentTokenNumber", "activeQueueCount", "avgConsultMinutes", "consultationEstimate", "diagnosticEstimate", "procedureEstimate", "verified", "createdAt", "updatedAt"]
+    },
+    "QueueToken": {
+      "title": "QueueToken",
+      "description": "Patient hospital queue token and check-in status.",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "hospitalId": { "type": "string" },
+        "hospitalOwnerId": { "type": "string" },
+        "hospitalName": { "type": "string" },
+        "department": { "type": "string" },
+        "tokenNumber": { "type": "integer" },
+        "status": { "type": "string", "enum": ["WAITING", "IN_CONSULTATION", "COMPLETED", "CANCELLED"] },
+        "estimatedWaitMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientId", "patientName", "hospitalId", "hospitalOwnerId", "hospitalName", "department", "tokenNumber", "status", "estimatedWaitMinutes", "createdAt", "updatedAt"]
+    },
+    "PharmacyProfile": {
+      "title": "PharmacyProfile",
+      "description": "Pharmacy directory listing and operating info.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "location": { "type": "string" },
+        "operatingHours": { "type": "string" },
+        "phone": { "type": "string" },
+        "catalogSummary": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "location", "operatingHours", "verified", "createdAt", "updatedAt"]
+    },
+    "PharmacyRequest": {
+      "title": "PharmacyRequest",
+      "description": "Medicine availability inquiry or prescription order request.",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "pharmacyId": { "type": "string" },
+        "pharmacyOwnerId": { "type": "string" },
+        "pharmacyName": { "type": "string" },
+        "medicineQuery": { "type": "string" },
+        "requestType": { "type": "string", "enum": ["AVAILABILITY_CHECK", "ORDER", "REFILL"] },
+        "status": { "type": "string", "enum": ["PENDING", "AVAILABLE_VERIFIED", "OUT_OF_STOCK", "FULFILLED", "CANCELLED"] },
+        "prescriptionNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientId", "patientName", "pharmacyId", "pharmacyOwnerId", "pharmacyName", "medicineQuery", "requestType", "status", "createdAt", "updatedAt"]
+    },
+    "BloodDonor": {
+      "title": "BloodDonor",
+      "description": "Privacy-safe blood donor profile without exposed phone or email.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "bloodGroup": { "type": "string" },
+        "city": { "type": "string" },
+        "available": { "type": "boolean" },
+        "donationCount": { "type": "integer" },
+        "eligibleConfirmed": { "type": "boolean" },
+        "lastDonationNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "bloodGroup", "city", "available", "donationCount", "eligibleConfirmed", "createdAt", "updatedAt"]
+    },
+    "BloodRequest": {
+      "title": "BloodRequest",
+      "description": "Blood donation request and consent-gated donor connection.",
+      "type": "object",
+      "properties": {
+        "requesterId": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "bloodGroup": { "type": "string" },
+        "city": { "type": "string" },
+        "urgency": { "type": "string", "enum": ["ROUTINE", "URGENT", "EMERGENCY"] },
+        "hospitalName": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "DONOR_CONSENTED", "FULFILLED", "CANCELLED"] },
+        "consentedDonorId": { "type": "string" },
+        "consentedDonorContact": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requesterId", "requesterName", "bloodGroup", "city", "urgency", "hospitalName", "status", "createdAt", "updatedAt"]
+    },
+    "EmergencyRequest": {
+      "title": "EmergencyRequest",
+      "description": "Emergency SOS trigger and location sharing audit log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "bloodGroup": { "type": "string" },
+        "allergies": { "type": "string" },
+        "locationLabel": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "RESOLVED"] },
+        "notifiedContactsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "locationLabel", "status", "notifiedContactsCount", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User-scoped reminder and system notification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "category", "read", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, role, consent, and accessibility settings."
+    },
+    "/users/{userId}/medicines/{medicineId}": {
+      "schema": { "$ref": "#/entities/MedicineItem" },
+      "description": "User-scoped smart medicine reminders and stock."
+    },
+    "/users/{userId}/health_readings/{readingId}": {
+      "schema": { "$ref": "#/entities/HealthReading" },
+      "description": "User-scoped personal health tracker readings."
+    },
+    "/users/{userId}/mood_logs/{logId}": {
+      "schema": { "$ref": "#/entities/MoodLog" },
+      "description": "Private mental health mood and journal entries."
+    },
+    "/users/{userId}/medical_records/{recordId}": {
+      "schema": { "$ref": "#/entities/MedicalRecord" },
+      "description": "User-scoped medical document records."
+    },
+    "/users/{userId}/emergency_contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/EmergencyContact" },
+      "description": "User-scoped emergency contacts."
+    },
+    "/users/{userId}/cycles/{cycleId}": {
+      "schema": { "$ref": "#/entities/CycleLog" },
+      "description": "Private women's reproductive health cycle logs."
+    },
+    "/users/{userId}/children/{childId}": {
+      "schema": { "$ref": "#/entities/ChildProfile" },
+      "description": "User-scoped child vaccination profiles."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/HealthcareExpense" },
+      "description": "User-scoped healthcare expenses and estimates."
+    },
+    "/users/{userId}/ai_conversations/{messageId}": {
+      "schema": { "$ref": "#/entities/AiMessage" },
+      "description": "User-scoped AI assistant conversation history."
+    },
+    "/users/{userId}/caregiver_links/{linkId}": {
+      "schema": { "$ref": "#/entities/CaregiverLink" },
+      "description": "User-scoped elderly care and family caregiver links."
+    },
+    "/doctors/{doctorId}": {
+      "schema": { "$ref": "#/entities/DoctorProfile" },
+      "description": "Doctor directory profiles."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Doctor consultation appointments."
+    },
+    "/hospitals/{hospitalId}": {
+      "schema": { "$ref": "#/entities/HospitalProfile" },
+      "description": "Hospital profiles, queues, and indicative cost estimates."
+    },
+    "/queue_tokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/QueueToken" },
+      "description": "Hospital queue tokens."
+    },
+    "/pharmacies/{pharmacyId}": {
+      "schema": { "$ref": "#/entities/PharmacyProfile" },
+      "description": "Pharmacy directory listings."
+    },
+    "/pharmacy_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/PharmacyRequest" },
+      "description": "Medicine availability checks and prescription orders."
+    },
+    "/blood_donors/{donorId}": {
+      "schema": { "$ref": "#/entities/BloodDonor" },
+      "description": "Privacy-safe blood donor profiles."
+    },
+    "/blood_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/BloodRequest" },
+      "description": "Blood donation requests with consent tracking."
+    },
+    "/emergency_requests/{sosId}": {
+      "schema": { "$ref": "#/entities/EmergencyRequest" },
+      "description": "Emergency SOS events."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User-scoped notifications."
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-lifecare-6798774f-e90b-417b-87ad-d305a1d2098b",
+      "database": "ai-studio-lifecare-9c166497-5ed8-45d0-98f9-5c80d1582737",
       "rules": "firestore.rules"
     }
   ],

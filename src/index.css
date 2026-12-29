@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #F5F8FC;
+    color: #172B4D;
+  }
+
+  .dark body,
+  body.dark {
+    background-color: #0B1320;
+    color: #F1F5F9;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.elderly-scale {
+  font-size: 1.14rem;
+  line-height: 1.65;
+}
+
+.elderly-scale button,
+.elderly-scale input,
+.elderly-scale select {
+  min-height: 3rem;
+}
+
+@keyframes breathe-circle {
+  0%, 100% {
+    transform: scale(0.76);
+  }
+  25%, 50% {
+    transform: scale(1.12);
+  }
+  75% {
+    transform: scale(0.76);
+  }
+}
+
+.animate-breathe {
+  animation: breathe-circle 16s ease-in-out infinite;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #172B4D !important;
+  }
+}

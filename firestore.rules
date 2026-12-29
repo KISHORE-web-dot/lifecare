@@ -29,7 +29,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
-        (request.auth.token.email_verified == true && request.auth.token.email == '720824103081@hit.edu.in') ||
+        (request.auth.token.email_verified == true && request.auth.token.email in ['720824103081@hit.edu.in', 'kishoresaravanamuthu2006@gmail.com']) ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }

@@ -1,0 +1,924 @@
+import { useState } from 'react';
+import { Building2, ShieldCheck, Stethoscope, Store } from 'lucide-react';
+import {
+  EmptyStateCard,
+  LifeCareCard,
+  LifeCareModuleTopBar,
+  LoadingCard,
+  Modal,
+  SafetyNoticeBanner,
+  StatusBadge,
+} from './CommonComponents';
+import { type LiveDataState } from '../services/patientCareService';
+import {
+  type Appointment,
+  type DoctorProfile,
+  type EmergencyRequest,
+  type HospitalProfile,
+  type PharmacyProfile,
+  type PharmacyRequest,
+  type QueueToken,
+  type UserProfile,
+  VerificationStatus,
+} from '../types/models';
+
+export function DoctorPortalScreen({
+  currentUserId,
+  defaultName,
+  doctorsState,
+  doctorAppointmentsState,
+  onSaveDoctorProfile,
+  onUpdateAppointment,
+  onBack,
+}: {
+  currentUserId: string;
+  defaultName: string;
+  doctorsState: LiveDataState<DoctorProfile[]>;
+  doctorAppointmentsState: LiveDataState<Appointment[]>;
+  onSaveDoctorProfile: (
+    doctor: {
+      name: string;
+      specialty: string;
+      location: string;
+      qualification: string;
+      experienceYears: number;
+      consultationFee: number;
+      languagesCsv: string;
+      slotsCsv: string;
+      telemedicineReady: boolean;
+    },
+    existingId?: string
+  ) => void;
+  onUpdateAppointment: (
+    id: string,
+    status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED',
+    notes: string
+  ) => void;
+  onBack: () => void;
+}) {
+  const myDoctor = doctorsState.data.find((d) => d.ownerId === currentUserId);
+  const [draft, setDraft] = useState<{
+    name?: string;
+    specialty?: string;
+    location?: string;
+    qualification?: string;
+    expYears?: string;
+    fee?: string;
+    languages?: string;
+    slots?: string;
+    teleReady?: boolean;
+  }>({});
+  const name = draft.name ?? myDoctor?.name ?? defaultName;
+  const specialty = draft.specialty ?? myDoctor?.specialty ?? 'General Medicine';
+  const location = draft.location ?? myDoctor?.location ?? '';
+  const qualification = draft.qualification ?? myDoctor?.qualification ?? 'MBBS';
+  const expYears = draft.expYears ?? String(myDoctor?.experienceYears ?? 5);
+  const fee = draft.fee ?? String(Math.round(myDoctor?.consultationFee ?? 400));
+  const languages = draft.languages ?? myDoctor?.languagesCsv ?? 'English, Tamil';
+  const slots = draft.slots ?? myDoctor?.slotsCsv ?? '09:30 AM,11:30 AM,04:30 PM';
+  const teleReady = draft.teleReady ?? myDoctor?.telemedicineReady ?? true;
+  const [rxTargetAppt, setRxTargetAppt] = useState<Appointment | null>(null);
+  const [rxText, setRxText] = useState('');
+
+  return (
+    <div>
+      <LifeCareModuleTopBar
+        title="Doctor Portal"
+        subtitle="Credentials, availability slots & patient consultations"
+        onBack={onBack}
+      />
+      <div className="p-4 sm:p-6 space-y-5">
+        <LifeCareCard>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-bold text-base">Doctor Practice Profile</h2>
+            <StatusBadge
+              text={myDoctor?.verified ? 'Verified' : 'Pending Admin Review'}
+              tone={myDoctor?.verified ? 'SUCCESS' : 'WARNING'}
+              showVerifiedIcon={Boolean(myDoctor?.verified)}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+              placeholder="Doctor Name"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="text"
+              value={specialty}
+              onChange={(e) => setDraft((d) => ({ ...d, specialty: e.target.value }))}
+              placeholder="Specialty"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="text"
+              value={qualification}
+              onChange={(e) => setDraft((d) => ({ ...d, qualification: e.target.value }))}
+              placeholder="Qualifications"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="text"
+              value={location}
+              onChange={(e) => setDraft((d) => ({ ...d, location: e.target.value }))}
+              placeholder="Clinic / City"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="number"
+              value={expYears}
+              onChange={(e) => setDraft((d) => ({ ...d, expYears: e.target.value }))}
+              placeholder="Experience (years)"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="number"
+              value={fee}
+              onChange={(e) => setDraft((d) => ({ ...d, fee: e.target.value }))}
+              placeholder="Fee (₹)"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="text"
+              value={languages}
+              onChange={(e) => setDraft((d) => ({ ...d, languages: e.target.value }))}
+              placeholder="Languages (CSV)"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2 sm:col-span-2"
+            />
+            <input
+              type="text"
+              value={slots}
+              onChange={(e) => setDraft((d) => ({ ...d, slots: e.target.value }))}
+              placeholder="Available Slots (CSV)"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2 sm:col-span-2"
+            />
+          </div>
+          <label className="flex items-center justify-between text-sm cursor-pointer">
+            <span>Telemedicine Consultations Ready</span>
+            <input
+              type="checkbox"
+              checked={teleReady}
+              onChange={(e) => setDraft((d) => ({ ...d, teleReady: e.target.checked }))}
+              className="h-5 w-5 accent-[#1677E8]"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              if (!name.trim() || !specialty.trim()) return;
+              onSaveDoctorProfile(
+                {
+                  name: name.trim(),
+                  specialty: specialty.trim(),
+                  location: location.trim() || 'Telemedicine',
+                  qualification: qualification.trim() || 'MBBS',
+                  experienceYears: Number(expYears) || 0,
+                  consultationFee: Number(fee) || 0,
+                  languagesCsv: languages.trim(),
+                  slotsCsv: slots.trim(),
+                  telemedicineReady: teleReady,
+                },
+                myDoctor?.id
+              );
+            }}
+            className="w-full rounded-xl bg-[#1677E8] hover:bg-[#0E56B3] text-white py-2.5 text-sm font-semibold"
+          >
+            {myDoctor ? 'Update Practice Profile' : 'Register Doctor Profile'}
+          </button>
+        </LifeCareCard>
+
+        <div className="space-y-3">
+          <h2 className="text-lg font-bold">Patient Consultation Queue</h2>
+          {doctorAppointmentsState.status === 'loading' ? (
+            <LoadingCard label="Loading patient consultations..." />
+          ) : doctorAppointmentsState.status === 'error' ? (
+            <SafetyNoticeBanner
+              text={doctorAppointmentsState.error || 'Error loading consultations'}
+              isUrgent
+            />
+          ) : doctorAppointmentsState.data.length === 0 ? (
+            <EmptyStateCard
+              icon={Stethoscope}
+              title="No Patient Appointments Yet"
+              subtitle="Booked patient consultations assigned to your doctor profile appear here."
+            />
+          ) : (
+            doctorAppointmentsState.data.map((appt) => (
+              <LifeCareCard key={appt.id}>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-bold">{appt.patientName}</div>
+                    <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                      {appt.consultationMode} &bull; {appt.slotLabel}
+                    </div>
+                  </div>
+                  <StatusBadge
+                    text={appt.status}
+                    tone={
+                      appt.status === 'CONFIRMED' || appt.status === 'COMPLETED'
+                        ? 'SUCCESS'
+                        : appt.status === 'CANCELLED'
+                          ? 'EMERGENCY'
+                          : 'INFO'
+                    }
+                  />
+                </div>
+                {appt.prescriptionNotes && (
+                  <p className="text-xs">Rx Notes: {appt.prescriptionNotes}</p>
+                )}
+                {appt.status !== 'COMPLETED' && appt.status !== 'CANCELLED' && (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateAppointment(appt.id, 'CONFIRMED', appt.prescriptionNotes || '')
+                      }
+                      className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-1.5 text-xs font-semibold"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRxText(appt.prescriptionNotes || '');
+                        setRxTargetAppt(appt);
+                      }}
+                      className="rounded-xl bg-[#1677E8] text-white px-3.5 py-1.5 text-xs font-semibold"
+                    >
+                      Complete &amp; Write Rx
+                    </button>
+                  </div>
+                )}
+              </LifeCareCard>
+            ))
+          )}
+        </div>
+      </div>
+
+      <Modal
+        open={Boolean(rxTargetAppt)}
+        title={`Consultation Notes (${rxTargetAppt?.patientName || ''})`}
+        onClose={() => setRxTargetAppt(null)}
+      >
+        <div className="space-y-3">
+          <textarea
+            rows={4}
+            value={rxText}
+            onChange={(e) => setRxText(e.target.value)}
+            placeholder="Clinical Summary & Prescription Notes"
+            className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] p-3 text-sm"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setRxTargetAppt(null)}
+              className="px-4 py-2 text-sm font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!rxTargetAppt) return;
+                onUpdateAppointment(rxTargetAppt.id, 'COMPLETED', rxText.trim());
+                setRxTargetAppt(null);
+              }}
+              className="rounded-xl bg-[#1677E8] text-white px-4 py-2 text-sm font-semibold"
+            >
+              Complete Visit
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+export function HospitalPortalScreen({
+  currentUserId,
+  hospitalsState,
+  hospitalTokensState,
+  onSaveHospital,
+  onUpdateToken,
+  onBack,
+}: {
+  currentUserId: string;
+  hospitalsState: LiveDataState<HospitalProfile[]>;
+  hospitalTokensState: LiveDataState<QueueToken[]>;
+  onSaveHospital: (
+    hospital: {
+      name: string;
+      location: string;
+      departmentsCsv: string;
+      currentTokenNumber: number;
+      activeQueueCount: number;
+      avgConsultMinutes: number;
+      consultationEstimate: number;
+      diagnosticEstimate: number;
+      procedureEstimate: number;
+      emergencyPhone: string;
+    },
+    existingId?: string
+  ) => void;
+  onUpdateToken: (id: string, status: string, waitMins: number) => void;
+  onBack: () => void;
+}) {
+  const myHospital = hospitalsState.data.find((h) => h.ownerId === currentUserId);
+  const [draft, setDraft] = useState<{
+    name?: string;
+    location?: string;
+    departments?: string;
+    currentToken?: string;
+    activeCount?: string;
+    avgMins?: string;
+    consultEst?: string;
+    diagEst?: string;
+    procEst?: string;
+    emergencyPhone?: string;
+  }>({});
+  const name = draft.name ?? myHospital?.name ?? '';
+  const location = draft.location ?? myHospital?.location ?? '';
+  const departments =
+    draft.departments ??
+    myHospital?.departmentsCsv ??
+    'General Medicine,Cardiology,Pediatrics,Emergency';
+  const currentToken = draft.currentToken ?? String(myHospital?.currentTokenNumber ?? 1);
+  const activeCount = draft.activeCount ?? String(myHospital?.activeQueueCount ?? 0);
+  const avgMins = draft.avgMins ?? String(myHospital?.avgConsultMinutes ?? 10);
+  const consultEst = draft.consultEst ?? String(Math.round(myHospital?.consultationEstimate ?? 500));
+  const diagEst = draft.diagEst ?? String(Math.round(myHospital?.diagnosticEstimate ?? 1200));
+  const procEst = draft.procEst ?? String(Math.round(myHospital?.procedureEstimate ?? 15000));
+  const emergencyPhone = draft.emergencyPhone ?? myHospital?.emergencyPhone ?? '108';
+
+  return (
+    <div>
+      <LifeCareModuleTopBar
+        title="Hospital Admin Portal"
+        subtitle="Live OPD queues, departments & cost estimates"
+        onBack={onBack}
+      />
+      <div className="p-4 sm:p-6 space-y-5">
+        <LifeCareCard>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-bold text-base">Hospital Configuration</h2>
+            <StatusBadge
+              text={myHospital?.verified ? 'Verified' : 'Pending Review'}
+              tone={myHospital?.verified ? 'SUCCESS' : 'WARNING'}
+              showVerifiedIcon={Boolean(myHospital?.verified)}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+              placeholder="Hospital Name"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="text"
+              value={location}
+              onChange={(e) => setDraft((d) => ({ ...d, location: e.target.value }))}
+              placeholder="Address / City"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="text"
+              value={departments}
+              onChange={(e) => setDraft((d) => ({ ...d, departments: e.target.value }))}
+              placeholder="Departments (CSV)"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2 sm:col-span-2"
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-2.5 text-sm">
+            <input
+              type="number"
+              value={currentToken}
+              onChange={(e) => setDraft((d) => ({ ...d, currentToken: e.target.value }))}
+              placeholder="Serving #"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="number"
+              value={activeCount}
+              onChange={(e) => setDraft((d) => ({ ...d, activeCount: e.target.value }))}
+              placeholder="Waiting"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="number"
+              value={avgMins}
+              onChange={(e) => setDraft((d) => ({ ...d, avgMins: e.target.value }))}
+              placeholder="Avg Min"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="number"
+              value={consultEst}
+              onChange={(e) => setDraft((d) => ({ ...d, consultEst: e.target.value }))}
+              placeholder="Consult ₹"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="number"
+              value={diagEst}
+              onChange={(e) => setDraft((d) => ({ ...d, diagEst: e.target.value }))}
+              placeholder="Diag ₹"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="number"
+              value={procEst}
+              onChange={(e) => setDraft((d) => ({ ...d, procEst: e.target.value }))}
+              placeholder="Proc ₹"
+              className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+          </div>
+          <input
+            type="text"
+            value={emergencyPhone}
+            onChange={(e) => setDraft((d) => ({ ...d, emergencyPhone: e.target.value }))}
+            placeholder="Emergency Desk Phone"
+            className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2 text-sm"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (!name.trim() || !location.trim()) return;
+              onSaveHospital(
+                {
+                  name: name.trim(),
+                  location: location.trim(),
+                  departmentsCsv: departments.trim(),
+                  currentTokenNumber: Number(currentToken) || 0,
+                  activeQueueCount: Number(activeCount) || 0,
+                  avgConsultMinutes: Math.max(1, Number(avgMins) || 10),
+                  consultationEstimate: Number(consultEst) || 500,
+                  diagnosticEstimate: Number(diagEst) || 1200,
+                  procedureEstimate: Number(procEst) || 15000,
+                  emergencyPhone: emergencyPhone.trim(),
+                },
+                myHospital?.id
+              );
+            }}
+            className="w-full rounded-xl bg-[#1677E8] hover:bg-[#0E56B3] text-white py-2.5 text-sm font-semibold"
+          >
+            {myHospital ? 'Update Hospital Settings' : 'Register Hospital'}
+          </button>
+        </LifeCareCard>
+
+        <div className="space-y-3">
+          <h2 className="text-lg font-bold">Live Patient Queue Tokens</h2>
+          {hospitalTokensState.status === 'loading' ? (
+            <LoadingCard label="Loading hospital tokens..." />
+          ) : hospitalTokensState.status === 'error' ? (
+            <SafetyNoticeBanner
+              text={hospitalTokensState.error || 'Error loading hospital tokens'}
+              isUrgent
+            />
+          ) : hospitalTokensState.data.length === 0 ? (
+            <EmptyStateCard
+              icon={Building2}
+              title="No Active Queue Tokens"
+              subtitle="Patient tokens generated for your hospital appear here in token order."
+            />
+          ) : (
+            hospitalTokensState.data.map((tok) => (
+              <LifeCareCard key={tok.id}>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-bold">
+                      Token #{tok.tokenNumber} &bull; {tok.patientName}
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                      {tok.department} &bull; Wait ~{tok.estimatedWaitMinutes}m
+                    </div>
+                  </div>
+                  <StatusBadge text={tok.status} tone="INFO" />
+                </div>
+                {tok.status !== 'COMPLETED' && tok.status !== 'CANCELLED' && (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onUpdateToken(tok.id, 'IN_CONSULTATION', 0)}
+                      className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-1.5 text-xs font-semibold"
+                    >
+                      Call Next
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateToken(tok.id, 'COMPLETED', 0)}
+                      className="rounded-xl bg-[#1677E8] text-white px-3.5 py-1.5 text-xs font-semibold"
+                    >
+                      Complete
+                    </button>
+                  </div>
+                )}
+              </LifeCareCard>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PharmacyPortalScreen({
+  currentUserId,
+  pharmaciesState,
+  pharmacyRequestsState,
+  onSavePharmacy,
+  onUpdateRequestStatus,
+  onBack,
+}: {
+  currentUserId: string;
+  pharmaciesState: LiveDataState<PharmacyProfile[]>;
+  pharmacyRequestsState: LiveDataState<PharmacyRequest[]>;
+  onSavePharmacy: (
+    pharmacy: {
+      name: string;
+      location: string;
+      operatingHours: string;
+      phone: string;
+      catalogSummary: string;
+    },
+    existingId?: string
+  ) => void;
+  onUpdateRequestStatus: (id: string, status: string) => void;
+  onBack: () => void;
+}) {
+  const myPharmacy = pharmaciesState.data.find((p) => p.ownerId === currentUserId);
+  const [draft, setDraft] = useState<{
+    name?: string;
+    location?: string;
+    hours?: string;
+    phone?: string;
+    catalog?: string;
+  }>({});
+  const name = draft.name ?? myPharmacy?.name ?? '';
+  const location = draft.location ?? myPharmacy?.location ?? '';
+  const hours = draft.hours ?? myPharmacy?.operatingHours ?? '8:00 AM - 10:00 PM';
+  const phone = draft.phone ?? myPharmacy?.phone ?? '';
+  const catalog = draft.catalog ?? myPharmacy?.catalogSummary ?? '';
+
+  return (
+    <div>
+      <LifeCareModuleTopBar
+        title="Pharmacy Admin Portal"
+        subtitle="Operating hours, availability verification & Rx orders"
+        onBack={onBack}
+      />
+      <div className="p-4 sm:p-6 space-y-5">
+        <LifeCareCard>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-bold text-base">Pharmacy Profile</h2>
+            <StatusBadge
+              text={myPharmacy?.verified ? 'Verified' : 'Pending Review'}
+              tone={myPharmacy?.verified ? 'SUCCESS' : 'WARNING'}
+              showVerifiedIcon={Boolean(myPharmacy?.verified)}
+            />
+          </div>
+          <div className="space-y-3 text-sm">
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+              placeholder="Pharmacy Name"
+              className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="text"
+              value={location}
+              onChange={(e) => setDraft((d) => ({ ...d, location: e.target.value }))}
+              placeholder="Location / Neighborhood"
+              className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="text"
+              value={hours}
+              onChange={(e) => setDraft((d) => ({ ...d, hours: e.target.value }))}
+              placeholder="Operating Hours"
+              className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setDraft((d) => ({ ...d, phone: e.target.value }))}
+              placeholder="Contact Phone"
+              className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+            <input
+              type="text"
+              value={catalog}
+              onChange={(e) => setDraft((d) => ({ ...d, catalog: e.target.value }))}
+              placeholder="Available Medicine Categories"
+              className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!name.trim() || !location.trim()) return;
+              onSavePharmacy(
+                {
+                  name: name.trim(),
+                  location: location.trim(),
+                  operatingHours: hours.trim() || '8:00 AM - 10:00 PM',
+                  phone: phone.trim(),
+                  catalogSummary: catalog.trim(),
+                },
+                myPharmacy?.id
+              );
+            }}
+            className="w-full rounded-xl bg-[#1677E8] hover:bg-[#0E56B3] text-white py-2.5 text-sm font-semibold"
+          >
+            {myPharmacy ? 'Update Pharmacy Profile' : 'Register Pharmacy'}
+          </button>
+        </LifeCareCard>
+
+        <div className="space-y-3">
+          <h2 className="text-lg font-bold">Incoming Patient Inquiries &amp; Orders</h2>
+          {pharmacyRequestsState.status === 'loading' ? (
+            <LoadingCard label="Loading pharmacy orders..." />
+          ) : pharmacyRequestsState.status === 'error' ? (
+            <SafetyNoticeBanner
+              text={pharmacyRequestsState.error || 'Error loading pharmacy requests'}
+              isUrgent
+            />
+          ) : pharmacyRequestsState.data.length === 0 ? (
+            <EmptyStateCard
+              icon={Store}
+              title="No Incoming Orders Yet"
+              subtitle="Patient availability checks, prescription orders, and refill requests appear here."
+            />
+          ) : (
+            pharmacyRequestsState.data.map((req) => (
+              <LifeCareCard key={req.id}>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-bold">
+                      {req.medicineQuery} &bull; {req.patientName}
+                    </div>
+                    <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                      Type: {req.requestType}
+                    </div>
+                    {req.prescriptionNote && (
+                      <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                        Note: {req.prescriptionNote}
+                      </div>
+                    )}
+                  </div>
+                  <StatusBadge text={req.status} tone="INFO" />
+                </div>
+                {req.status !== 'FULFILLED' && req.status !== 'CANCELLED' && (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onUpdateRequestStatus(req.id, 'AVAILABLE_VERIFIED')}
+                      className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs font-semibold"
+                    >
+                      In Stock
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateRequestStatus(req.id, 'OUT_OF_STOCK')}
+                      className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs font-semibold"
+                    >
+                      Out of Stock
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateRequestStatus(req.id, 'FULFILLED')}
+                      className="rounded-xl bg-[#1677E8] text-white px-3 py-1.5 text-xs font-semibold"
+                    >
+                      Fulfilled
+                    </button>
+                  </div>
+                )}
+              </LifeCareCard>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AdminPortalScreen({
+  isAdminUser,
+  doctorsState,
+  hospitalsState,
+  pharmaciesState,
+  adminUsersState,
+  adminSosState,
+  onVerifyDoctor,
+  onVerifyHospital,
+  onVerifyPharmacy,
+  onVerifyUser,
+  onSeedDemo,
+  onBack,
+}: {
+  isAdminUser: boolean;
+  doctorsState: LiveDataState<DoctorProfile[]>;
+  hospitalsState: LiveDataState<HospitalProfile[]>;
+  pharmaciesState: LiveDataState<PharmacyProfile[]>;
+  adminUsersState: LiveDataState<UserProfile[]> | null;
+  adminSosState: LiveDataState<EmergencyRequest[]> | null;
+  onVerifyDoctor: (id: string, verified: boolean) => void;
+  onVerifyHospital: (id: string, verified: boolean) => void;
+  onVerifyPharmacy: (id: string, verified: boolean) => void;
+  onVerifyUser: (id: string, status: VerificationStatus) => void;
+  onSeedDemo: () => void;
+  onBack: () => void;
+}) {
+  const [activeTab, setActiveTab] = useState<'PROVIDERS' | 'USERS' | 'SOS'>('PROVIDERS');
+
+  if (!isAdminUser) {
+    return (
+      <div>
+        <LifeCareModuleTopBar
+          title="Super Admin Oversight"
+          subtitle="Verify doctors, hospitals, pharmacies & monitor SOS"
+          onBack={onBack}
+        />
+        <div className="p-4 sm:p-6">
+          <EmptyStateCard
+            icon={ShieldCheck}
+            title="Super Admin Access Required"
+            subtitle="Only verified platform administrators can approve credentials or inspect platform-wide SOS monitoring."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const doctors = doctorsState.data;
+  const hospitals = hospitalsState.data;
+  const pharmacies = pharmaciesState.data;
+  const users = adminUsersState?.data || [];
+  const sosLogs = adminSosState?.data || [];
+
+  return (
+    <div>
+      <LifeCareModuleTopBar
+        title="Super Admin Oversight"
+        subtitle="Verify doctors, hospitals, pharmacies & monitor SOS"
+        onBack={onBack}
+      />
+      <div className="p-4 sm:p-6 space-y-4">
+        <div className="flex flex-wrap gap-2">
+          {[
+            ['PROVIDERS', 'Providers'],
+            ['USERS', `Users (${users.length})`],
+            ['SOS', `SOS Monitor (${sosLogs.length})`],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setActiveTab(key as 'PROVIDERS' | 'USERS' | 'SOS')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border ${
+                activeTab === key
+                  ? 'bg-[#1677E8] text-white border-[#1677E8]'
+                  : 'border-[#CBD5E1] dark:border-[#334155]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {import.meta.env.DEV && (
+          <button
+            type="button"
+            onClick={onSeedDemo}
+            className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] py-2 text-xs font-semibold hover:border-[#1677E8]"
+          >
+            [DEBUG] Seed Labeled [DEMO] Ecosystem Records
+          </button>
+        )}
+
+        {activeTab === 'PROVIDERS' && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-bold">Doctors ({doctors.length})</h2>
+            {doctors.map((doc) => (
+              <LifeCareCard key={doc.id}>
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold">{doc.name}</div>
+                    <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                      {doc.specialty} &bull; {doc.qualification}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onVerifyDoctor(doc.id, !doc.verified)}
+                    className="rounded-xl bg-[#1677E8] text-white px-3.5 py-1.5 text-xs font-semibold"
+                  >
+                    {doc.verified ? 'Revoke' : 'Verify'}
+                  </button>
+                </div>
+              </LifeCareCard>
+            ))}
+
+            <h2 className="text-lg font-bold">Hospitals ({hospitals.length})</h2>
+            {hospitals.map((h) => (
+              <LifeCareCard key={h.id}>
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold">{h.name}</div>
+                    <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">{h.location}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onVerifyHospital(h.id, !h.verified)}
+                    className="rounded-xl bg-[#1677E8] text-white px-3.5 py-1.5 text-xs font-semibold"
+                  >
+                    {h.verified ? 'Revoke' : 'Verify'}
+                  </button>
+                </div>
+              </LifeCareCard>
+            ))}
+
+            <h2 className="text-lg font-bold">Pharmacies ({pharmacies.length})</h2>
+            {pharmacies.map((p) => (
+              <LifeCareCard key={p.id}>
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold">{p.name}</div>
+                    <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">{p.location}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onVerifyPharmacy(p.id, !p.verified)}
+                    className="rounded-xl bg-[#1677E8] text-white px-3.5 py-1.5 text-xs font-semibold"
+                  >
+                    {p.verified ? 'Revoke' : 'Verify'}
+                  </button>
+                </div>
+              </LifeCareCard>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'USERS' && (
+          <div className="space-y-3">
+            {users.map((u) => (
+              <LifeCareCard key={u.id}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-bold">{u.displayName}</div>
+                    <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                      {u.email} &bull; {u.role}
+                    </div>
+                    <div className="mt-1">
+                      <StatusBadge text={u.verificationStatus} tone="INFO" />
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onVerifyUser(u.id, VerificationStatus.VERIFIED)}
+                      className="rounded-xl bg-[#1677E8] text-white px-3 py-1.5 text-xs font-semibold"
+                    >
+                      Verify
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onVerifyUser(u.id, VerificationStatus.REJECTED)}
+                      className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs font-semibold"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              </LifeCareCard>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'SOS' && (
+          <div className="space-y-3">
+            {sosLogs.map((sos) => (
+              <LifeCareCard key={sos.id}>
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold">{sos.userName}</div>
+                    <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                      {sos.locationLabel} &bull; Blood: {sos.bloodGroup || 'N/A'}
+                    </div>
+                  </div>
+                  <StatusBadge
+                    text={sos.status}
+                    tone={sos.status === 'ACTIVE' ? 'EMERGENCY' : 'SUCCESS'}
+                  />
+                </div>
+              </LifeCareCard>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

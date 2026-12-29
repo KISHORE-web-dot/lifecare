@@ -158,6 +158,148 @@ async function startServer() {
     }
   });
 
+  app.post('/api/ai/structured-report', async (req, res) => {
+    const {
+      fileBase64 = '',
+      mimeType = '',
+      reportText = '',
+      reportType = 'AUTO',
+      userQuestion = '',
+      languageCode = 'en',
+    } = req.body as {
+      fileBase64?: string;
+      mimeType?: string;
+      reportText?: string;
+      reportType?: string;
+      userQuestion?: string;
+      languageCode?: string;
+    };
+
+    const hasFile = typeof fileBase64 === 'string' && fileBase64.trim().length > 0;
+    const hasText = typeof reportText === 'string' && reportText.trim().length > 0;
+
+    if (!hasFile && !hasText) {
+      res.status(400).json({ error: 'Upload a report file (image or PDF) or paste report text.' });
+      return;
+    }
+
+    const languageNote =
+      languageCode === 'ta'
+        ? 'Write all explanations, summaries, and doctor questions in clear, everyday Tamil (தமிழ்).'
+        : languageCode === 'hi'
+          ? 'Write all explanations, summaries, and doctor questions in clear, everyday Hindi (हिन्दी).'
+          : 'Write all explanations, summaries, and doctor questions in clear, patient-friendly English.';
+
+    const instructionText = [
+      languageNote,
+      `Report Type Hint: ${reportType}.`,
+      userQuestion.trim() ? `Patient Focus Question: ${userQuestion.trim()}` : '',
+      hasText ? `Pasted Report Content:\n${reportText.trim().slice(0, 12000)}` : '',
+      'Extract key lab values, medications, or imaging findings shown. Compare values against any reference ranges printed on the report (or general adult reference ranges clearly marked as general reference). Set urgentWarning=true ONLY if critical red-flag abnormalities or emergency phrasing appears. Never claim a definitive medical diagnosis or instruct changing medication doses.',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const inputContent: Array<
+      | { type: 'image'; mime_type: string; data: string }
+      | { type: 'document'; mime_type: string; data: string }
+      | { type: 'text'; text: string }
+    > = [];
+
+    if (hasFile) {
+      const cleanBase64 = fileBase64.includes(',') ? fileBase64.split(',')[1] : fileBase64;
+      const safeMime = (mimeType || 'image/jpeg').toLowerCase();
+      if (safeMime === 'application/pdf') {
+        inputContent.push({
+          type: 'document',
+          mime_type: 'application/pdf',
+          data: cleanBase64,
+        });
+      } else {
+        inputContent.push({
+          type: 'image',
+          mime_type: safeMime.startsWith('image/') ? safeMime : 'image/jpeg',
+          data: cleanBase64,
+        });
+      }
+    }
+
+    inputContent.push({ type: 'text', text: instructionText });
+
+    try {
+      const ai = getAiClient();
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        input: inputContent,
+        system_instruction: SAFETY_SYSTEM_INSTRUCTION,
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              reportTitle: { type: 'string' },
+              reportCategory: {
+                type: 'string',
+                enum: ['LAB_REPORT', 'PRESCRIPTION', 'XRAY_SCAN', 'DISCHARGE_SUMMARY'],
+              },
+              plainLanguageSummary: { type: 'string' },
+              urgentWarning: { type: 'boolean' },
+              urgentNotice: { type: 'string' },
+              markers: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    name: { type: 'string' },
+                    observedValue: { type: 'string' },
+                    referenceRange: { type: 'string' },
+                    status: {
+                      type: 'string',
+                      enum: ['NORMAL', 'HIGH', 'LOW', 'NEEDS_REVIEW'],
+                    },
+                    explanation: { type: 'string' },
+                  },
+                  required: ['name', 'observedValue', 'referenceRange', 'status', 'explanation'],
+                },
+              },
+              questionsForDoctor: {
+                type: 'array',
+                items: { type: 'string' },
+              },
+              nextSteps: {
+                type: 'array',
+                items: { type: 'string' },
+              },
+            },
+            required: [
+              'reportTitle',
+              'reportCategory',
+              'plainLanguageSummary',
+              'urgentWarning',
+              'urgentNotice',
+              'markers',
+              'questionsForDoctor',
+              'nextSteps',
+            ],
+          },
+        },
+      });
+
+      const raw = interaction.output_text?.trim();
+      if (!raw) {
+        res.status(502).json({ error: 'AI report analyzer returned an empty response.' });
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      res.json({ analysis: parsed });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Structured report analysis failed.';
+      res.status(500).json({ error: message });
+    }
+  });
+
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');

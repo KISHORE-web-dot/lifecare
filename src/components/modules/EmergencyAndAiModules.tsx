@@ -31,6 +31,8 @@ import {
   type HospitalProfile,
   type UserProfile,
 } from '../../types/models';
+import { useI18n } from '../../LanguageContext';
+import { DISCLAIMERS_TA, translateStatus } from '../../i18n/taMeta';
 
 // ---------------------------------------------------------------------------
 // Module 5: Emergency SOS & Safety Support
@@ -56,7 +58,10 @@ export function EmergencySosModuleScreen({
   onResolveSos: (sosId: string) => Promise<void>;
   onBack: () => void;
 }) {
-  const [locationLabel, setLocationLabel] = useState('Location ready when shared');
+  const { isTamil, tr } = useI18n();
+  const [locationLabel, setLocationLabel] = useState(
+    tr('Location ready when shared', 'பகிரும்போது இருப்பிடம் தயார்')
+  );
   const [locating, setLocating] = useState(false);
   const [confirmSosOpen, setConfirmSosOpen] = useState(false);
   const [showAddContact, setShowAddContact] = useState(false);
@@ -66,7 +71,12 @@ export function EmergencySosModuleScreen({
 
   const handleCaptureLocation = () => {
     if (!('geolocation' in navigator)) {
-      setLocationLabel('Geolocation unavailable on this browser');
+      setLocationLabel(
+        tr(
+          'Geolocation unavailable on this browser',
+          'இந்த உலாவியில் இருப்பிட வசதி இல்லை'
+        )
+      );
       return;
     }
     setLocating(true);
@@ -78,7 +88,12 @@ export function EmergencySosModuleScreen({
         setLocating(false);
       },
       () => {
-        setLocationLabel('Location permission denied — manual address shared');
+        setLocationLabel(
+          tr(
+            'Location permission denied — manual address shared',
+            'இருப்பிட அனுமதி மறுக்கப்பட்டது — கைமுறை முகவரி பகிரப்படும்'
+          )
+        );
         setLocating(false);
       },
       { timeout: 8000 }
@@ -88,22 +103,31 @@ export function EmergencySosModuleScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Emergency SOS & Medical ID"
-        subtitle="Authorized alerts, medical ID & nearby emergency desks"
+        title={tr('Emergency SOS & Medical ID', 'அவசர SOS & மருத்துவ அடையாளம்')}
+        subtitle={tr(
+          'Authorized alerts, medical ID & nearby emergency desks',
+          'அங்கீகரிக்கப்பட்ட எச்சரிக்கைகள், மருத்துவ ID & அருகிலுள்ள மருத்துவமனைகள்'
+        )}
         onBack={onBack}
       />
 
       <div className="p-4 sm:p-6 space-y-4">
-        <SafetyNoticeBanner text={DISCLAIMERS.EMERGENCY_SOS} isUrgent />
+        <SafetyNoticeBanner
+          text={isTamil ? DISCLAIMERS_TA.EMERGENCY_SOS : DISCLAIMERS.EMERGENCY_SOS}
+          isUrgent
+        />
 
         {/* Big SOS Trigger Card */}
         <LifeCareCard className="border-[#DC3545]/40 bg-[#FEE2E2]/45 dark:bg-red-950/40">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="font-bold text-base text-[#991B1B] dark:text-red-200">
-                One-Tap Emergency Alert
+                {tr('One-Tap Emergency Alert', 'ஒரு-தட்டு அவசர எச்சரிக்கை')}
               </div>
-              <StatusBadge text={`${contactsState.data.length} Contacts`} tone="EMERGENCY" />
+              <StatusBadge
+                text={`${contactsState.data.length} ${tr('Contacts', 'தொடர்புகள்')}`}
+                tone="EMERGENCY"
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
@@ -115,7 +139,7 @@ export function EmergencySosModuleScreen({
                 disabled={locating}
                 className="underline font-semibold text-[#1677E8] dark:text-[#60A5FA]"
               >
-                {locating ? 'Locating...' : 'Capture GPS'}
+                {locating ? tr('Locating...', 'கண்டறிகிறது...') : tr('Capture GPS', 'GPS எடு')}
               </button>
             </div>
 
@@ -126,14 +150,14 @@ export function EmergencySosModuleScreen({
                 className="rounded-2xl bg-[#DC3545] hover:bg-red-700 text-white py-3.5 px-4 font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-red-600/20"
               >
                 <ShieldAlert className="h-5 w-5" />
-                <span>Send Emergency SOS</span>
+                <span>{tr('Send Emergency SOS', 'அவசர SOS அனுப்பு')}</span>
               </button>
               <a
                 href="tel:112"
                 className="rounded-2xl bg-white dark:bg-[#131F33] border border-[#DC3545]/50 text-[#DC3545] py-3.5 px-4 font-bold text-sm flex items-center justify-center gap-2"
               >
                 <PhoneCall className="h-5 w-5" />
-                <span>Dial 112 Emergency</span>
+                <span>{tr('Dial 112 Emergency', '112 அவசர அழைப்பு')}</span>
               </a>
             </div>
           </div>
@@ -141,18 +165,27 @@ export function EmergencySosModuleScreen({
 
         {/* Medical ID Snapshot */}
         <LifeCareCard>
-          <h2 className="font-bold text-base">Emergency Medical ID</h2>
+          <h2 className="font-bold text-base">
+            {tr('Emergency Medical ID', 'அவசர மருத்துவ அடையாளம்')}
+          </h2>
           <div className="flex flex-wrap gap-2">
-            <StatusBadge text={`Blood: ${profile?.bloodGroup || 'Not Set'}`} tone="EMERGENCY" />
-            <StatusBadge text={`Language: ${profile?.preferredLanguage || 'en'}`} tone="INFO" />
+            <StatusBadge
+              text={`${tr('Blood:', 'ரத்த வகை:')} ${profile?.bloodGroup || tr('Not Set', 'அமைக்கப்படவில்லை')}`}
+              tone="EMERGENCY"
+            />
+            <StatusBadge
+              text={`${tr('Language:', 'மொழி:')} ${profile?.preferredLanguage || 'en'}`}
+              tone="INFO"
+            />
           </div>
           <p className="text-xs sm:text-sm">
-            <span className="font-semibold">Allergies:</span>{' '}
-            {profile?.allergies || 'None recorded'}
+            <span className="font-semibold">{tr('Allergies:', 'ஒவ்வாமைகள்:')}</span>{' '}
+            {profile?.allergies || tr('None recorded', 'பதிவு எதுவும் இல்லை')}
           </p>
           {profile?.emergencyNotes && (
             <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#94A3B8]">
-              <span className="font-semibold">Medical Notes:</span> {profile.emergencyNotes}
+              <span className="font-semibold">{tr('Medical Notes:', 'மருத்துவ குறிப்புகள்:')}</span>{' '}
+              {profile.emergencyNotes}
             </p>
           )}
         </LifeCareCard>
@@ -160,23 +193,30 @@ export function EmergencySosModuleScreen({
         {/* Emergency Contacts */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold">Authorized SOS Contacts</h2>
+            <h2 className="text-lg font-bold">
+              {tr('Authorized SOS Contacts', 'அங்கீகரிக்கப்பட்ட SOS தொடர்புகள்')}
+            </h2>
             <button
               type="button"
               onClick={() => setShowAddContact(true)}
               className="rounded-xl bg-[#1677E8] text-white px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1"
             >
               <Plus className="h-4 w-4" />
-              <span>Add Contact</span>
+              <span>{tr('Add Contact', 'தொடர்பைச் சேர்')}</span>
             </button>
           </div>
           {contactsState.status === 'loading' ? (
-            <LoadingCard label="Loading emergency contacts..." />
+            <LoadingCard
+              label={tr('Loading emergency contacts...', 'அவசர தொடர்புகள் ஏற்றப்படுகின்றன...')}
+            />
           ) : contactsState.data.length === 0 ? (
             <EmptyStateCard
               icon={PhoneCall}
-              title="No Emergency Contacts Yet"
-              subtitle="Add trusted family members or caregivers who should receive your SOS alerts."
+              title={tr('No Emergency Contacts Yet', 'அவசர தொடர்புகள் இல்லை')}
+              subtitle={tr(
+                'Add trusted family members or caregivers who should receive your SOS alerts.',
+                'உங்கள் SOS எச்சரிக்கைகளைப் பெற வேண்டிய நம்பகமான குடும்ப உறுப்பினர்களைச் சேர்க்கவும்.'
+              )}
             />
           ) : (
             contactsState.data.map((c) => (
@@ -194,12 +234,12 @@ export function EmergencySosModuleScreen({
                       className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1"
                     >
                       <PhoneCall className="h-3.5 w-3.5" />
-                      <span>Call</span>
+                      <span>{tr('Call', 'அழை')}</span>
                     </a>
                     <button
                       type="button"
                       onClick={() => void onDeleteContact(c.id)}
-                      aria-label={`Remove ${c.name}`}
+                      aria-label={`${tr('Remove', 'நீக்கு')} ${c.name}`}
                       className="h-8 w-8 rounded-lg text-[#DC3545] hover:bg-[#FEE2E2] flex items-center justify-center"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -214,7 +254,9 @@ export function EmergencySosModuleScreen({
         {/* Nearby Hospitals */}
         {hospitalsState.data.length > 0 && (
           <div className="space-y-2.5">
-            <h2 className="text-lg font-bold">Nearby Hospital Emergency Desks</h2>
+            <h2 className="text-lg font-bold">
+              {tr('Nearby Hospital Emergency Desks', 'அருகிலுள்ள மருத்துவமனை அவசரப் பிரிவுகள்')}
+            </h2>
             {hospitalsState.data.slice(0, 3).map((h) => (
               <LifeCareCard key={h.id}>
                 <div className="flex items-center justify-between gap-2">
@@ -238,19 +280,20 @@ export function EmergencySosModuleScreen({
         {/* Recent SOS Logs */}
         {sosRequestsState.data.length > 0 && (
           <div className="space-y-2.5">
-            <h2 className="text-lg font-bold">Your SOS Activity Log</h2>
+            <h2 className="text-lg font-bold">{tr('Your SOS Activity Log', 'உங்கள் SOS பதிவுகள்')}</h2>
             {sosRequestsState.data.map((sos) => (
               <LifeCareCard key={sos.id}>
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <div className="font-bold text-sm">{sos.locationLabel}</div>
                     <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                      Notified contacts: {sos.notifiedContactsCount}
+                      {tr('Notified contacts:', 'அறிவிக்கப்பட்ட தொடர்புகள்:')}{' '}
+                      {sos.notifiedContactsCount}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusBadge
-                      text={sos.status}
+                      text={translateStatus(sos.status, isTamil)}
                       tone={sos.status === 'ACTIVE' ? 'EMERGENCY' : 'SUCCESS'}
                     />
                     {sos.status === 'ACTIVE' && (
@@ -259,7 +302,7 @@ export function EmergencySosModuleScreen({
                         onClick={() => void onResolveSos(sos.id)}
                         className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1 text-xs font-semibold"
                       >
-                        Mark Safe
+                        {tr('Mark Safe', 'பாதுகாப்பு எனக் குறி')}
                       </button>
                     )}
                   </div>
@@ -272,22 +315,27 @@ export function EmergencySosModuleScreen({
 
       <Modal
         open={confirmSosOpen}
-        title="Confirm Emergency SOS Dispatch"
+        title={tr('Confirm Emergency SOS Dispatch', 'அவசர SOS அனுப்புவதை உறுதி செய்')}
         onClose={() => setConfirmSosOpen(false)}
       >
         <div className="space-y-3 text-sm">
           <p>
-            This records an active SOS alert with your location (<strong>{locationLabel}</strong>),
-            blood group, and allergies for your {contactsState.data.length} authorized contact(s).
+            {tr(
+              `This records an active SOS alert with your location (${locationLabel}), blood group, and allergies for your ${contactsState.data.length} authorized contact(s).`,
+              `இது உங்கள் இருப்பிடம் (${locationLabel}), ரத்த வகை மற்றும் ஒவ்வாமை விவரங்களுடன் உங்கள் ${contactsState.data.length} அங்கீகரிக்கப்பட்ட தொடர்புகளுக்கு SOS எச்சரிக்கையைப் பதிவு செய்யும்.`
+            )}
           </p>
-          <SafetyNoticeBanner text={DISCLAIMERS.EMERGENCY_SOS} isUrgent />
+          <SafetyNoticeBanner
+            text={isTamil ? DISCLAIMERS_TA.EMERGENCY_SOS : DISCLAIMERS.EMERGENCY_SOS}
+            isUrgent
+          />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setConfirmSosOpen(false)}
               className="px-4 py-2 font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="button"
@@ -297,7 +345,7 @@ export function EmergencySosModuleScreen({
               }}
               className="rounded-xl bg-[#DC3545] text-white px-4 py-2 font-semibold"
             >
-              Dispatch SOS Now
+              {tr('Dispatch SOS Now', 'இப்போது SOS அனுப்பு')}
             </button>
           </div>
         </div>
@@ -305,7 +353,7 @@ export function EmergencySosModuleScreen({
 
       <Modal
         open={showAddContact}
-        title="Add Authorized SOS Contact"
+        title={tr('Add Authorized SOS Contact', 'அங்கீகரிக்கப்பட்ட SOS தொடர்பைச் சேர்')}
         onClose={() => setShowAddContact(false)}
       >
         <form
@@ -327,7 +375,7 @@ export function EmergencySosModuleScreen({
             type="text"
             value={contactName}
             onChange={(e) => setContactName(e.target.value)}
-            placeholder="Contact Name"
+            placeholder={tr('Contact Name', 'தொடர்பு பெயர்')}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -335,14 +383,14 @@ export function EmergencySosModuleScreen({
             type="text"
             value={contactRelation}
             onChange={(e) => setContactRelation(e.target.value)}
-            placeholder="Relationship (e.g., Spouse, Parent)"
+            placeholder={tr('Relationship (e.g., Spouse, Parent)', 'உறவு (எ.கா., பெற்றோர்)')}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
           <input
             type="tel"
             value={contactPhone}
             onChange={(e) => setContactPhone(e.target.value)}
-            placeholder="Phone Number"
+            placeholder={tr('Phone Number', 'தொலைபேசி எண்')}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -352,13 +400,13 @@ export function EmergencySosModuleScreen({
               onClick={() => setShowAddContact(false)}
               className="px-4 py-2 font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-[#1677E8] text-white px-4 py-2 font-semibold"
             >
-              Save Contact
+              {tr('Save Contact', 'தொடர்பைச் சேமி')}
             </button>
           </div>
         </form>
@@ -394,6 +442,7 @@ export function AiAssistantModuleScreen({
   onOpenSos: () => void;
   onBack: () => void;
 }) {
+  const { isTamil, tr } = useI18n();
   const [lang, setLang] = useState(preferredLanguage || 'en');
   const [input, setInput] = useState('');
   const [streamingText, setStreamingText] = useState<string | null>(null);
@@ -453,7 +502,11 @@ export function AiAssistantModuleScreen({
       }
       setInput('');
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'Unable to reach AI Health Companion.');
+      setAiError(
+        err instanceof Error
+          ? err.message
+          : tr('Unable to reach AI Health Companion.', 'AI நல உதவியாளரைத் தொடர்பு கொள்ள முடியவில்லை.')
+      );
     } finally {
       setPendingUserPrompt(null);
       setStreamingText(null);
@@ -466,9 +519,14 @@ export function AiAssistantModuleScreen({
     if (!file) return;
     setAiError(null);
     setSending(true);
-    const labelPrompt = `Explain uploaded medical report image (${file.name})`;
+    const labelPrompt = tr(
+      `Explain uploaded medical report image (${file.name})`,
+      `பதிவேற்றிய மருத்துவ அறிக்கை படத்தை விளக்கவும் (${file.name})`
+    );
     setPendingUserPrompt(labelPrompt);
-    setStreamingText('Analyzing uploaded report image...');
+    setStreamingText(
+      tr('Analyzing uploaded report image...', 'பதிவேற்றிய அறிக்கை படத்தை ஆய்வு செய்கிறது...')
+    );
     try {
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -497,7 +555,11 @@ export function AiAssistantModuleScreen({
         ]);
       }
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'Could not analyze medical report.');
+      setAiError(
+        err instanceof Error
+          ? err.message
+          : tr('Could not analyze medical report.', 'மருத்துவ அறிக்கையை ஆய்வு செய்ய முடியவில்லை.')
+      );
     } finally {
       setPendingUserPrompt(null);
       setStreamingText(null);
@@ -506,22 +568,37 @@ export function AiAssistantModuleScreen({
     }
   };
 
+  const samplePrompts = isTamil
+    ? [
+        'அதிக ரத்த அழுத்தம் பற்றி மருத்துவரிடம் கேட்க வேண்டிய கேள்விகள்',
+        'லேசான வைரஸ் காய்ச்சலின் போது நீரேற்றம் குறிப்புகள்',
+        'பொதுவான CBC இரத்தப் பரிசோதனை சொற்களை விளக்கவும்',
+      ]
+    : [
+        'Questions to ask my doctor about elevated blood pressure',
+        'Simple hydration tips during mild viral fever',
+        'Explain common CBC lab report terms',
+      ];
+
   return (
     <div>
       <LifeCareModuleTopBar
-        title="AI Health Companion"
-        subtitle="Educational symptom guide & report explainer"
+        title={tr('AI Health Companion', 'AI நல உதவியாளர்')}
+        subtitle={tr(
+          'Educational symptom guide & report explainer',
+          'அறிகுறி வழிகாட்டி & அறிக்கை விளக்கம்'
+        )}
         onBack={onBack}
       />
 
       <div className="p-4 sm:p-6 space-y-4">
-        <SafetyNoticeBanner text={DISCLAIMERS.AI_SAFETY} />
+        <SafetyNoticeBanner text={isTamil ? DISCLAIMERS_TA.AI_SAFETY : DISCLAIMERS.AI_SAFETY} />
 
         {!lowBandwidthMode && (
           <div className="rounded-2xl overflow-hidden border border-[#CBD5E1]/60 dark:border-[#334155]">
             <img
               src="/images/img_ai_assistant_banner.jpg"
-              alt="AI Health Companion"
+              alt={tr('AI Health Companion', 'AI நல உதவியாளர்')}
               className="w-full h-28 object-cover"
             />
           </div>
@@ -557,7 +634,7 @@ export function AiAssistantModuleScreen({
                 onChange={(e) => onToggleSaveHistory(e.target.checked)}
                 className="h-4 w-4 accent-[#1677E8]"
               />
-              <span>Save Chat History</span>
+              <span>{tr('Save Chat History', 'உரையாடலைச் சேமி')}</span>
             </label>
           </div>
 
@@ -568,12 +645,12 @@ export function AiAssistantModuleScreen({
               className="rounded-xl border border-[#1677E8]/40 bg-[#DCEBFF]/50 dark:bg-[#123769]/50 px-3 py-2 text-xs font-semibold text-[#0A2E5C] dark:text-[#60A5FA] inline-flex items-center gap-1.5"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Symptom Questionnaire</span>
+              <span>{tr('Symptom Questionnaire', 'அறிகுறி வினாத்தாள்')}</span>
             </button>
 
             <label className="rounded-xl border border-[#14B8A6]/40 bg-[#CCFBF1]/50 dark:bg-[#0E4440]/50 px-3 py-2 text-xs font-semibold text-[#08423C] dark:text-[#2DD4BF] inline-flex items-center gap-1.5 cursor-pointer">
               <FileImage className="h-3.5 w-3.5" />
-              <span>Explain Report Image</span>
+              <span>{tr('Explain Report Image', 'அறிக்கை படத்தை விளக்கு')}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -584,16 +661,12 @@ export function AiAssistantModuleScreen({
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {[
-              'Questions to ask my doctor about elevated blood pressure',
-              'Simple hydration tips during mild viral fever',
-              'Explain common CBC lab report terms',
-            ].map((sample) => (
+            {samplePrompts.map((sample) => (
               <button
                 key={sample}
                 type="button"
                 onClick={() => void handleSendPrompt(sample)}
-                className="rounded-xl bg-[#EAF0F8] dark:bg-[#1E2D45] px-2.5 py-1 text-[11px] font-medium hover:bg-[#DCEBFF] dark:hover:bg-[#123769]"
+                className="rounded-xl bg-[#EAF0F8] dark:bg-[#1E2D45] px-2.5 py-1 text-[11px] font-medium hover:bg-[#DCEBFF] dark:hover:bg-[#123769] text-left"
               >
                 {sample}
               </button>
@@ -608,8 +681,11 @@ export function AiAssistantModuleScreen({
           {combinedMessages.length === 0 && !pendingUserPrompt ? (
             <EmptyStateCard
               icon={Bot}
-              title="Ask LifeCare Health Companion"
-              subtitle="Use the symptom questionnaire, upload a lab report photo, or type a question below."
+              title={tr('Ask LifeCare Health Companion', 'LifeCare நல உதவியாளரிடம் கேளுங்கள்')}
+              subtitle={tr(
+                'Use the symptom questionnaire, upload a lab report photo, or type a question below.',
+                'அறிகுறி வினாத்தாளைப் பயன்படுத்தவும், அறிக்கை படத்தைப் பதிவேற்றவும் அல்லது கீழே கேள்வி கேட்கவும்.'
+              )}
             />
           ) : (
             combinedMessages.map((msg) => (
@@ -624,7 +700,9 @@ export function AiAssistantModuleScreen({
                 }`}
               >
                 <div className="text-[11px] font-bold uppercase opacity-75">
-                  {msg.sender === 'USER' ? 'You' : 'LifeCare AI Guidance'}
+                  {msg.sender === 'USER'
+                    ? tr('You', 'நீங்கள்')
+                    : tr('LifeCare AI Guidance', 'LifeCare AI வழிகாட்டுதல்')}
                 </div>
                 <div className="whitespace-pre-wrap leading-relaxed">{msg.text}</div>
                 {msg.flaggedUrgent && msg.sender === 'ASSISTANT' && (
@@ -634,7 +712,7 @@ export function AiAssistantModuleScreen({
                     className="rounded-xl bg-[#DC3545] text-white px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5"
                   >
                     <AlertTriangle className="h-4 w-4" />
-                    <span>Open Emergency SOS</span>
+                    <span>{tr('Open Emergency SOS', 'அவசர SOS திற')}</span>
                   </button>
                 )}
               </div>
@@ -643,7 +721,9 @@ export function AiAssistantModuleScreen({
 
           {pendingUserPrompt && (
             <div className="rounded-2xl bg-[#1677E8] text-white ml-6 p-4 text-sm">
-              <div className="text-[11px] font-bold uppercase opacity-75">You</div>
+              <div className="text-[11px] font-bold uppercase opacity-75">
+                {tr('You', 'நீங்கள்')}
+              </div>
               <div>{pendingUserPrompt}</div>
             </div>
           )}
@@ -652,7 +732,7 @@ export function AiAssistantModuleScreen({
             <div className="rounded-2xl bg-white dark:bg-[#131F33] border border-[#1677E8]/40 mr-6 p-4 text-sm space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-[#1677E8]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Generating safe guidance...</span>
+                <span>{tr('Generating safe guidance...', 'பாதுகாப்பான வழிகாட்டுதல் உருவாக்கப்படுகிறது...')}</span>
               </div>
               <div className="whitespace-pre-wrap leading-relaxed">
                 {streamingText || '...'}
@@ -673,14 +753,17 @@ export function AiAssistantModuleScreen({
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask a general health or medication question..."
+            placeholder={tr(
+              'Ask a general health or medication question...',
+              'பொதுவான உடல்நலம் அல்லது மருந்து கேள்வியைக் கேளுங்கள்...'
+            )}
             disabled={sending}
             className="flex-1 rounded-2xl bg-white dark:bg-[#131F33] border border-[#CBD5E1] dark:border-[#334155] px-4 py-3 text-sm"
           />
           <button
             type="submit"
             disabled={sending || !input.trim()}
-            aria-label="Send message"
+            aria-label={tr('Send message', 'செய்தி அனுப்பு')}
             className="rounded-2xl bg-[#1677E8] hover:bg-[#0E56B3] disabled:opacity-50 text-white px-4 py-3 font-semibold inline-flex items-center gap-1.5"
           >
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
@@ -690,7 +773,7 @@ export function AiAssistantModuleScreen({
 
       <Modal
         open={showSymptomModal}
-        title="Structured Symptom Check-In"
+        title={tr('Structured Symptom Check-In', 'அறிகுறி வினாத்தாள்')}
         onClose={() => setShowSymptomModal(false)}
       >
         <form
@@ -709,16 +792,19 @@ export function AiAssistantModuleScreen({
             onChange={(e) => setSymAgeGroup(e.target.value)}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           >
-            <option>Child (0-12)</option>
-            <option>Teen (13-17)</option>
-            <option>Adult (18-59)</option>
-            <option>Senior (60+)</option>
+            <option value="Child (0-12)">{tr('Child (0-12)', 'குழந்தை (0-12)')}</option>
+            <option value="Teen (13-17)">{tr('Teen (13-17)', 'இளையோர் (13-17)')}</option>
+            <option value="Adult (18-59)">{tr('Adult (18-59)', 'பெரியவர் (18-59)')}</option>
+            <option value="Senior (60+)">{tr('Senior (60+)', 'முதியோர் (60+)')}</option>
           </select>
           <input
             type="text"
             value={symMain}
             onChange={(e) => setSymMain(e.target.value)}
-            placeholder="Main symptoms (e.g., headache, mild fever)"
+            placeholder={tr(
+              'Main symptoms (e.g., headache, mild fever)',
+              'முக்கிய அறிகுறிகள் (எ.கா., தலைவலி, லேசான காய்ச்சல்)'
+            )}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -727,7 +813,7 @@ export function AiAssistantModuleScreen({
               type="text"
               value={symDuration}
               onChange={(e) => setSymDuration(e.target.value)}
-              placeholder="Duration"
+              placeholder={tr('Duration', 'கால அளவு')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <select
@@ -735,9 +821,9 @@ export function AiAssistantModuleScreen({
               onChange={(e) => setSymSeverity(e.target.value)}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             >
-              <option>Mild</option>
-              <option>Moderate</option>
-              <option>Severe / Sudden</option>
+              <option value="Mild">{tr('Mild', 'லேசானது')}</option>
+              <option value="Moderate">{tr('Moderate', 'மிதமானது')}</option>
+              <option value="Severe / Sudden">{tr('Severe / Sudden', 'கடுமையானது / திடீர்')}</option>
             </select>
           </div>
           <div className="flex justify-end gap-2">
@@ -746,13 +832,13 @@ export function AiAssistantModuleScreen({
               onClick={() => setShowSymptomModal(false)}
               className="px-4 py-2 font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-[#1677E8] text-white px-4 py-2 font-semibold"
             >
-              Get Guidance
+              {tr('Get Guidance', 'வழிகாட்டுதல் பெறு')}
             </button>
           </div>
         </form>

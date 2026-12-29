@@ -31,6 +31,8 @@ import {
   RecordCategory,
   type UserProfile,
 } from '../../types/models';
+import { useI18n } from '../../LanguageContext';
+import { RECORD_CATEGORY_TA, translateStatus } from '../../i18n/taMeta';
 
 // ---------------------------------------------------------------------------
 // Module 7: Digital Medical Records Vault
@@ -54,6 +56,7 @@ export function MedicalRecordsModuleScreen({
   onDeleteRecord: (id: string) => Promise<void>;
   onBack: () => void;
 }) {
+  const { isTamil, tr } = useI18n();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -65,6 +68,9 @@ export function MedicalRecordsModuleScreen({
   const [fileFormat, setFileFormat] = useState('PDF');
   const [recordDate, setRecordDate] = useState('2026-12-01');
   const [summary, setSummary] = useState('');
+
+  const catLabel = (c: RecordCategory) =>
+    isTamil ? RECORD_CATEGORY_TA[c] : RECORD_CATEGORY_META[c];
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -91,8 +97,11 @@ export function MedicalRecordsModuleScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Digital Medical Records"
-        subtitle="Consent-based doctor sharing & vault"
+        title={tr('Digital Medical Records', 'டிஜிட்டல் மருத்துவப் பதிவுகள்')}
+        subtitle={tr(
+          'Consent-based doctor sharing & vault',
+          'சம்மத அடிப்படையிலான மருத்துவர் பகிர்வு & பாதுகாப்புப் பெட்டகம்'
+        )}
         onBack={onBack}
         actions={
           <button
@@ -101,7 +110,7 @@ export function MedicalRecordsModuleScreen({
             className="rounded-xl bg-[#1677E8] text-white px-3.5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1"
           >
             <Plus className="h-4 w-4" />
-            <span>Add</span>
+            <span>{tr('Add', 'சேர்')}</span>
           </button>
         }
       />
@@ -113,7 +122,10 @@ export function MedicalRecordsModuleScreen({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search prescriptions, lab reports, scans..."
+            placeholder={tr(
+              'Search prescriptions, lab reports, scans...',
+              'மருந்துச்சீட்டுகள், ஆய்வக அறிக்கைகள், ஸ்கேன்களைத் தேடு...'
+            )}
             className="w-full rounded-xl bg-white dark:bg-[#131F33] border border-[#CBD5E1] dark:border-[#334155] pl-10 pr-4 py-2.5 text-sm"
           />
         </div>
@@ -128,7 +140,7 @@ export function MedicalRecordsModuleScreen({
                 : 'border-[#CBD5E1] dark:border-[#334155]'
             }`}
           >
-            All
+            {tr('All', 'அனைத்தும்')}
           </button>
           {Object.values(RecordCategory).map((cat) => (
             <button
@@ -141,18 +153,23 @@ export function MedicalRecordsModuleScreen({
                   : 'border-[#CBD5E1] dark:border-[#334155]'
               }`}
             >
-              {RECORD_CATEGORY_META[cat]}
+              {catLabel(cat)}
             </button>
           ))}
         </div>
 
         {recordsState.status === 'loading' ? (
-          <LoadingCard label="Loading medical records..." />
+          <LoadingCard
+            label={tr('Loading medical records...', 'மருத்துவப் பதிவுகள் ஏற்றப்படுகின்றன...')}
+          />
         ) : filtered.length === 0 ? (
           <EmptyStateCard
             icon={FileHeart}
-            title="Your Medical Vault is Empty"
-            subtitle="Store prescriptions, lab reports, scans, or discharge summaries and share selectively with your doctor."
+            title={tr('Your Medical Vault is Empty', 'உங்கள் மருத்துவப் பெட்டகம் காலியாக உள்ளது')}
+            subtitle={tr(
+              'Store prescriptions, lab reports, scans, or discharge summaries and share selectively with your doctor.',
+              'மருந்துச்சீட்டுகள், ஆய்வக அறிக்கைகள் அல்லது ஸ்கேன்களைச் சேமித்து தேவையான மருத்துவருடன் பகிரவும்.'
+            )}
           />
         ) : (
           <div className="space-y-3">
@@ -162,14 +179,16 @@ export function MedicalRecordsModuleScreen({
                   <div>
                     <div className="font-bold text-base">{rec.title}</div>
                     <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                      {RECORD_CATEGORY_META[rec.category as RecordCategory] || rec.category} &bull;{' '}
-                      {rec.fileFormat} &bull; {rec.recordDate}
+                      {(isTamil
+                        ? RECORD_CATEGORY_TA[rec.category as RecordCategory]
+                        : RECORD_CATEGORY_META[rec.category as RecordCategory]) || rec.category}{' '}
+                      &bull; {rec.fileFormat} &bull; {rec.recordDate}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => void onDeleteRecord(rec.id)}
-                    aria-label={`Delete ${rec.title}`}
+                    aria-label={`${tr('Delete', 'நீக்கு')} ${rec.title}`}
                     className="h-8 w-8 rounded-lg text-[#DC3545] hover:bg-[#FEE2E2] flex items-center justify-center"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -183,11 +202,17 @@ export function MedicalRecordsModuleScreen({
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <div className="flex flex-wrap gap-1.5">
                     {rec.sharedDoctorNames ? (
-                      <StatusBadge text={`Shared: ${rec.sharedDoctorNames}`} tone="TEAL" />
+                      <StatusBadge
+                        text={`${tr('Shared:', 'பகிரப்பட்டது:')} ${rec.sharedDoctorNames}`}
+                        tone="TEAL"
+                      />
                     ) : (
-                      <StatusBadge text="Private Vault" tone="INFO" />
+                      <StatusBadge text={tr('Private Vault', 'தனிப்பட்ட பெட்டகம்')} tone="INFO" />
                     )}
-                    <StatusBadge text={`${rec.accessCount} share log(s)`} tone="INFO" />
+                    <StatusBadge
+                      text={`${rec.accessCount} ${tr('share log(s)', 'பகிர்வு பதிவுகள்')}`}
+                      tone="INFO"
+                    />
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -199,7 +224,7 @@ export function MedicalRecordsModuleScreen({
                       className="rounded-xl bg-[#1677E8] text-white px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1"
                     >
                       <Share2 className="h-3.5 w-3.5" />
-                      <span>Share</span>
+                      <span>{tr('Share', 'பகிர்')}</span>
                     </button>
                     {rec.sharedDoctorNames && (
                       <button
@@ -207,7 +232,7 @@ export function MedicalRecordsModuleScreen({
                         onClick={() => void onUpdateSharing(rec.id, '', false)}
                         className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs font-semibold"
                       >
-                        Revoke
+                        {tr('Revoke', 'ரத்து செய்')}
                       </button>
                     )}
                   </div>
@@ -218,7 +243,11 @@ export function MedicalRecordsModuleScreen({
         )}
       </div>
 
-      <Modal open={showAddModal} title="Add Medical Record" onClose={() => setShowAddModal(false)}>
+      <Modal
+        open={showAddModal}
+        title={tr('Add Medical Record', 'மருத்துவப் பதிவைச் சேர்')}
+        onClose={() => setShowAddModal(false)}
+      >
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -237,7 +266,9 @@ export function MedicalRecordsModuleScreen({
           className="space-y-3 text-sm"
         >
           <label className="block rounded-xl border border-dashed border-[#1677E8]/50 p-3 text-center text-xs cursor-pointer hover:bg-[#DCEBFF]/30">
-            <span className="font-semibold text-[#1677E8]">Select PDF / Image File (optional)</span>
+            <span className="font-semibold text-[#1677E8]">
+              {tr('Select PDF / Image File (optional)', 'PDF / படக் கோப்பைத் தேர்ந்தெடு (விருப்பம்)')}
+            </span>
             <input
               type="file"
               accept="application/pdf,image/*"
@@ -249,7 +280,10 @@ export function MedicalRecordsModuleScreen({
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Document Title (e.g., Complete Blood Count)"
+            placeholder={tr(
+              'Document Title (e.g., Complete Blood Count)',
+              'ஆவணத் தலைப்பு (எ.கா., முழு ரத்தப் பரிசோதனை)'
+            )}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -261,7 +295,7 @@ export function MedicalRecordsModuleScreen({
             >
               {Object.values(RecordCategory).map((c) => (
                 <option key={c} value={c}>
-                  {RECORD_CATEGORY_META[c]}
+                  {catLabel(c)}
                 </option>
               ))}
             </select>
@@ -285,7 +319,7 @@ export function MedicalRecordsModuleScreen({
             rows={3}
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
-            placeholder="Key findings or doctor notes..."
+            placeholder={tr('Key findings or doctor notes...', 'முக்கிய முடிவுகள் அல்லது மருத்துவர் குறிப்புகள்...')}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] p-3"
           />
           <div className="flex justify-end gap-2">
@@ -294,13 +328,13 @@ export function MedicalRecordsModuleScreen({
               onClick={() => setShowAddModal(false)}
               className="px-4 py-2 font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-[#1677E8] text-white px-4 py-2 font-semibold"
             >
-              Save Record
+              {tr('Save Record', 'பதிவைச் சேமி')}
             </button>
           </div>
         </form>
@@ -308,7 +342,7 @@ export function MedicalRecordsModuleScreen({
 
       <Modal
         open={Boolean(shareTarget)}
-        title={`Share "${shareTarget?.title || ''}"`}
+        title={`${tr('Share', 'பகிர்')} "${shareTarget?.title || ''}"`}
         onClose={() => setShareTarget(null)}
       >
         <form
@@ -324,7 +358,7 @@ export function MedicalRecordsModuleScreen({
             type="text"
             value={doctorShareInput}
             onChange={(e) => setDoctorShareInput(e.target.value)}
-            placeholder="Authorized Doctor Name(s)"
+            placeholder={tr('Authorized Doctor Name(s)', 'அங்கீகரிக்கப்பட்ட மருத்துவர் பெயர்(கள்)')}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -334,13 +368,13 @@ export function MedicalRecordsModuleScreen({
               onClick={() => setShareTarget(null)}
               className="px-4 py-2 font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-[#1677E8] text-white px-4 py-2 font-semibold"
             >
-              Authorize Sharing
+              {tr('Authorize Sharing', 'பகிர்வை அங்கீகரி')}
             </button>
           </div>
         </form>
@@ -389,6 +423,7 @@ export function BloodDonorModuleScreen({
   onUpdateRequestStatus: (id: string, status: string) => Promise<void>;
   onBack: () => void;
 }) {
+  const { isTamil, tr } = useI18n();
   const myDonor = donorsState.data.find((d) => d.userId === currentUserId);
   const [groupFilter, setGroupFilter] = useState('ALL');
   const [cityFilter, setCityFilter] = useState('');
@@ -425,13 +460,21 @@ export function BloodDonorModuleScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Blood Donor Network"
-        subtitle="Consent-based donor directory & urgent blood alerts"
+        title={tr('Blood Donor Network', 'ரத்த தான நெட்வொர்க்')}
+        subtitle={tr(
+          'Consent-based donor directory & urgent blood alerts',
+          'சம்மத அடிப்படையிலான தானம் செய்பவர் பட்டியல் & அவசர ரத்தத் தேவைகள்'
+        )}
         onBack={onBack}
       />
 
       <div className="p-4 sm:p-6 space-y-4">
-        <SafetyNoticeBanner text="Voluntary donors share contact details only upon explicit consent for a request. Confirm medical eligibility & hospital blood bank screening before donating." />
+        <SafetyNoticeBanner
+          text={tr(
+            'Voluntary donors share contact details only upon explicit consent for a request. Confirm medical eligibility & hospital blood bank screening before donating.',
+            'தன்னார்வ தானம் செய்பவர்கள் சம்மதிக்கும்போது மட்டுமே தொடர்பு விவரங்கள் பகிரப்படும். தானம் செய்வதற்கு முன் மருத்துவ தகுதியை உறுதிப்படுத்தவும்.'
+          )}
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
@@ -439,14 +482,16 @@ export function BloodDonorModuleScreen({
             onClick={() => setShowDonorModal(true)}
             className="rounded-xl bg-[#1677E8] text-white py-2.5 px-4 text-xs sm:text-sm font-semibold"
           >
-            {myDonor ? 'Update My Donor Status' : 'Register as Blood Donor'}
+            {myDonor
+              ? tr('Update My Donor Status', 'என் தான நிலையைப் புதுப்பி')
+              : tr('Register as Blood Donor', 'ரத்த தானம் செய்பவராகப் பதிவு செய்')}
           </button>
           <button
             type="button"
             onClick={() => setShowReqModal(true)}
             className="rounded-xl bg-[#DC3545] text-white py-2.5 px-4 text-xs sm:text-sm font-semibold"
           >
-            Post Urgent Blood Request
+            {tr('Post Urgent Blood Request', 'அவசர ரத்தத் தேவையைப் பதிவிடு')}
           </button>
         </div>
 
@@ -456,7 +501,7 @@ export function BloodDonorModuleScreen({
             type="search"
             value={cityFilter}
             onChange={(e) => setCityFilter(e.target.value)}
-            placeholder="Filter by city..."
+            placeholder={tr('Filter by city...', 'நகரத்தின் அடிப்படையில் வடிகட்டு...')}
             className="w-full rounded-xl bg-white dark:bg-[#131F33] border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2 text-sm"
           />
           <div className="flex flex-wrap gap-1.5">
@@ -469,7 +514,7 @@ export function BloodDonorModuleScreen({
                   : 'border-[#CBD5E1] dark:border-[#334155]'
               }`}
             >
-              All
+              {tr('All', 'அனைத்தும்')}
             </button>
             {bloodGroups.map((bg) => (
               <button
@@ -490,14 +535,17 @@ export function BloodDonorModuleScreen({
 
         {/* Requests */}
         <div className="space-y-2.5">
-          <h2 className="text-lg font-bold">Active Blood Requests</h2>
+          <h2 className="text-lg font-bold">{tr('Active Blood Requests', 'செயலில் உள்ள ரத்தத் தேவைகள்')}</h2>
           {requestsState.status === 'loading' ? (
-            <LoadingCard label="Loading blood requests..." />
+            <LoadingCard label={tr('Loading blood requests...', 'ரத்தத் தேவைகள் ஏற்றப்படுகின்றன...')} />
           ) : filteredRequests.length === 0 ? (
             <EmptyStateCard
               icon={Droplets}
-              title="No Active Blood Requests"
-              subtitle="Verified community requests appear here in real time."
+              title={tr('No Active Blood Requests', 'செயலில் ரத்தத் தேவைகள் இல்லை')}
+              subtitle={tr(
+                'Verified community requests appear here in real time.',
+                'சரிபார்க்கப்பட்ட சமூக ரத்தத் தேவைகள் இங்கே உடனுக்குடன் தோன்றும்.'
+              )}
             />
           ) : (
             filteredRequests.map((req) => (
@@ -505,14 +553,15 @@ export function BloodDonorModuleScreen({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="font-bold">
-                      {req.bloodGroup} Needed &bull; {req.hospitalName}
+                      {req.bloodGroup} {tr('Needed', 'தேவை')} &bull; {req.hospitalName}
                     </div>
                     <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                      {req.city} &bull; Requested by {req.requesterName} &bull; {req.urgency}
+                      {req.city} &bull; {tr('Requested by', 'கோரியவர்')} {req.requesterName} &bull;{' '}
+                      {translateStatus(req.urgency, isTamil)}
                     </div>
                   </div>
                   <StatusBadge
-                    text={req.status}
+                    text={translateStatus(req.status, isTamil)}
                     tone={
                       req.status === 'FULFILLED'
                         ? 'SUCCESS'
@@ -523,7 +572,9 @@ export function BloodDonorModuleScreen({
                   />
                 </div>
                 {req.consentedDonorContact && (
-                  <SafetyNoticeBanner text={`Consented Donor Contact: ${req.consentedDonorContact}`} />
+                  <SafetyNoticeBanner
+                    text={`${tr('Consented Donor Contact:', 'சம்மதித்த தானம் செய்பவர் தொடர்பு:')} ${req.consentedDonorContact}`}
+                  />
                 )}
                 <div className="flex flex-wrap gap-2">
                   {req.status === 'OPEN' && req.requesterId !== currentUserId && (
@@ -535,7 +586,7 @@ export function BloodDonorModuleScreen({
                       }}
                       className="rounded-xl bg-[#1677E8] text-white px-3.5 py-1.5 text-xs font-semibold"
                     >
-                      Consent &amp; Help
+                      {tr('Consent & Help', 'சம்மதித்து உதவு')}
                     </button>
                   )}
                   {req.requesterId === currentUserId && req.status !== 'FULFILLED' && (
@@ -545,14 +596,14 @@ export function BloodDonorModuleScreen({
                         onClick={() => void onUpdateRequestStatus(req.id, 'FULFILLED')}
                         className="rounded-xl bg-[#16A34A] text-white px-3 py-1.5 text-xs font-semibold"
                       >
-                        Mark Fulfilled
+                        {tr('Mark Fulfilled', 'நிறைவேறியதாகக் குறி')}
                       </button>
                       <button
                         type="button"
                         onClick={() => void onUpdateRequestStatus(req.id, 'CANCELLED')}
                         className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs font-semibold"
                       >
-                        Cancel
+                        {tr('Cancel', 'ரத்து')}
                       </button>
                     </>
                   )}
@@ -564,20 +615,23 @@ export function BloodDonorModuleScreen({
 
         {/* Donors Directory */}
         <div className="space-y-2.5">
-          <h2 className="text-lg font-bold">Registered Voluntary Donors ({filteredDonors.length})</h2>
+          <h2 className="text-lg font-bold">
+            {tr('Registered Voluntary Donors', 'பதிவுசெய்யப்பட்ட தன்னார்வ தானம் செய்பவர்கள்')} (
+            {filteredDonors.length})
+          </h2>
           {filteredDonors.map((d) => (
             <LifeCareCard key={d.id}>
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="font-bold text-sm">{d.displayName}</div>
                   <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                    {d.city} &bull; Donations: {d.donationCount}
+                    {d.city} &bull; {tr('Donations:', 'தானங்கள்:')} {d.donationCount}
                   </div>
                 </div>
                 <div className="flex gap-1.5">
                   <StatusBadge text={d.bloodGroup} tone="EMERGENCY" />
                   <StatusBadge
-                    text={d.available ? 'Available' : 'Paused'}
+                    text={d.available ? tr('Available', 'தயார்') : tr('Paused', 'நிறுத்தம்')}
                     tone={d.available ? 'SUCCESS' : 'INFO'}
                   />
                 </div>
@@ -590,7 +644,7 @@ export function BloodDonorModuleScreen({
       {/* Donor Profile Modal */}
       <Modal
         open={showDonorModal}
-        title="Volunteer Blood Donor Profile"
+        title={tr('Volunteer Blood Donor Profile', 'தன்னார்வ ரத்த தானம் சுயவிவரம்')}
         onClose={() => setShowDonorModal(false)}
       >
         <form
@@ -625,12 +679,12 @@ export function BloodDonorModuleScreen({
             type="text"
             value={donorCity}
             onChange={(e) => setDonorCity(e.target.value)}
-            placeholder="Your City"
+            placeholder={tr('Your City', 'உங்கள் நகரம்')}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
           <label className="flex items-center justify-between cursor-pointer">
-            <span>Available for donation requests</span>
+            <span>{tr('Available for donation requests', 'ரத்த தானத்திற்குத் தயாராக உள்ளேன்')}</span>
             <input
               type="checkbox"
               checked={donorAvail}
@@ -639,7 +693,9 @@ export function BloodDonorModuleScreen({
             />
           </label>
           <label className="flex items-center justify-between cursor-pointer">
-            <span>Confirm medical eligibility guidelines</span>
+            <span>
+              {tr('Confirm medical eligibility guidelines', 'மருத்துவ தகுதி விதிகளை உறுதி செய்கிறேன்')}
+            </span>
             <input
               type="checkbox"
               checked={donorEligible}
@@ -653,13 +709,13 @@ export function BloodDonorModuleScreen({
               onClick={() => setShowDonorModal(false)}
               className="px-4 py-2 font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-[#1677E8] text-white px-4 py-2 font-semibold"
             >
-              Save Donor Profile
+              {tr('Save Donor Profile', 'சுயவிவரத்தைச் சேமி')}
             </button>
           </div>
         </form>
@@ -668,7 +724,7 @@ export function BloodDonorModuleScreen({
       {/* Request Modal */}
       <Modal
         open={showReqModal}
-        title="Post Urgent Blood Request"
+        title={tr('Post Urgent Blood Request', 'அவசர ரத்தத் தேவையைப் பதிவிடு')}
         onClose={() => setShowReqModal(false)}
       >
         <form
@@ -703,16 +759,16 @@ export function BloodDonorModuleScreen({
               onChange={(e) => setReqUrgency(e.target.value)}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             >
-              <option value="URGENT">Urgent</option>
-              <option value="EMERGENCY">Emergency</option>
-              <option value="ROUTINE">Routine / Scheduled</option>
+              <option value="URGENT">{tr('Urgent', 'அவசரம்')}</option>
+              <option value="EMERGENCY">{tr('Emergency', 'மிக அவசரம்')}</option>
+              <option value="ROUTINE">{tr('Routine / Scheduled', 'வழக்கமானது')}</option>
             </select>
           </div>
           <input
             type="text"
             value={reqHospital}
             onChange={(e) => setReqHospital(e.target.value)}
-            placeholder="Hospital & Blood Bank Name"
+            placeholder={tr('Hospital & Blood Bank Name', 'மருத்துவமனை & ரத்த வங்கி பெயர்')}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -720,7 +776,7 @@ export function BloodDonorModuleScreen({
             type="text"
             value={reqCity}
             onChange={(e) => setReqCity(e.target.value)}
-            placeholder="City"
+            placeholder={tr('City', 'நகரம்')}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -730,13 +786,13 @@ export function BloodDonorModuleScreen({
               onClick={() => setShowReqModal(false)}
               className="px-4 py-2 font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-[#DC3545] text-white px-4 py-2 font-semibold"
             >
-              Publish Request
+              {tr('Publish Request', 'தேவையை வெளியிடு')}
             </button>
           </div>
         </form>
@@ -745,7 +801,7 @@ export function BloodDonorModuleScreen({
       {/* Donor Consent Modal */}
       <Modal
         open={Boolean(consentTarget)}
-        title="Consent to Share Contact"
+        title={tr('Consent to Share Contact', 'தொடர்பைப் பகிர சம்மதம்')}
         onClose={() => setConsentTarget(null)}
       >
         <form
@@ -758,14 +814,16 @@ export function BloodDonorModuleScreen({
           className="space-y-3 text-sm"
         >
           <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-            Enter the phone or preferred contact note you consent to share with{' '}
-            {consentTarget?.requesterName}.
+            {tr(
+              `Enter the phone or preferred contact note you consent to share with ${consentTarget?.requesterName || ''}.`,
+              `${consentTarget?.requesterName || ''} உடன் பகிர விரும்பும் தொலைபேசி எண் அல்லது தொடர்பு குறிப்பை உள்ளிடவும்.`
+            )}
           </p>
           <input
             type="text"
             value={consentNote}
             onChange={(e) => setConsentNote(e.target.value)}
-            placeholder="Phone or contact instruction"
+            placeholder={tr('Phone or contact instruction', 'தொலைபேசி எண் அல்லது தொடர்பு குறிப்பு')}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -775,13 +833,13 @@ export function BloodDonorModuleScreen({
               onClick={() => setConsentTarget(null)}
               className="px-4 py-2 font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-[#1677E8] text-white px-4 py-2 font-semibold"
             >
-              Confirm Consent
+              {tr('Confirm Consent', 'சம்மதத்தை உறுதி செய்')}
             </button>
           </div>
         </form>
@@ -811,6 +869,7 @@ export function WomensHealthModuleScreen({
   onBookObgyn: () => void;
   onBack: () => void;
 }) {
+  const { tr } = useI18n();
   const [startDate, setStartDate] = useState('2026-12-01');
   const [cycleDays, setCycleDays] = useState('28');
   const [periodDays, setPeriodDays] = useState('5');
@@ -818,7 +877,14 @@ export function WomensHealthModuleScreen({
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [privateNote, setPrivateNote] = useState('');
 
-  const symptomChips = ['Cramps', 'Fatigue', 'Headache', 'Mood Shift', 'Bloating', 'Calm'];
+  const symptomOptions = [
+    { key: 'Cramps', label: tr('Cramps', 'வயிற்று வலி') },
+    { key: 'Fatigue', label: tr('Fatigue', 'சோர்வு') },
+    { key: 'Headache', label: tr('Headache', 'தலைவலி') },
+    { key: 'Mood Shift', label: tr('Mood Shift', 'மனநிலை மாற்றம்') },
+    { key: 'Bloating', label: tr('Bloating', 'வயிறு உப்புசம்') },
+    { key: 'Calm', label: tr('Calm', 'அமைதி') },
+  ];
   const toggleSymptom = (s: string) => {
     setSelectedSymptoms((prev) =>
       prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
@@ -828,28 +894,40 @@ export function WomensHealthModuleScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Women's Health & Maternity"
-        subtitle="Private cycle tracking & maternity milestones"
+        title={tr("Women's Health & Maternity", 'பெண்கள் நலம் & மகப்பேறு')}
+        subtitle={tr(
+          'Private cycle tracking & maternity milestones',
+          'தனிப்பட்ட மாதவிடாய் சுழற்சி & மகப்பேறு கண்காணிப்பு'
+        )}
         onBack={onBack}
       />
 
       <div className="p-4 sm:p-6 space-y-4">
-        <SafetyNoticeBanner text="All cycle, symptom, and pregnancy logs are strictly private to your account and never shared unless you explicitly choose to." />
+        <SafetyNoticeBanner
+          text={tr(
+            'All cycle, symptom, and pregnancy logs are strictly private to your account and never shared unless you explicitly choose to.',
+            'அனைத்து சுழற்சி, அறிகுறி மற்றும் கர்ப்பப் பதிவுகளும் உங்கள் கணக்கில் மட்டுமே தனிப்பட்டதாக இருக்கும்.'
+          )}
+        />
 
         <LifeCareCard>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-bold text-base">Log Cycle or Pregnancy Milestone</h2>
+            <h2 className="font-bold text-base">
+              {tr('Log Cycle or Pregnancy Milestone', 'சுழற்சி அல்லது கர்ப்ப வாரத்தைப் பதிவு செய்')}
+            </h2>
             <button
               type="button"
               onClick={onBookObgyn}
               className="text-xs font-semibold text-[#1677E8] hover:underline"
             >
-              Book OB/GYN &rarr;
+              {tr('Book OB/GYN →', 'மகப்பேறு மருத்துவரை முன்பதிவு செய் →')}
             </button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
             <div>
-              <label className="block text-[11px] font-semibold mb-1">Start Date</label>
+              <label className="block text-[11px] font-semibold mb-1">
+                {tr('Start Date', 'தொடக்கத் தேதி')}
+              </label>
               <input
                 type="date"
                 value={startDate}
@@ -858,7 +936,9 @@ export function WomensHealthModuleScreen({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold mb-1">Cycle Days</label>
+              <label className="block text-[11px] font-semibold mb-1">
+                {tr('Cycle Days', 'சுழற்சி நாட்கள்')}
+              </label>
               <input
                 type="number"
                 value={cycleDays}
@@ -867,7 +947,9 @@ export function WomensHealthModuleScreen({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold mb-1">Period Days</label>
+              <label className="block text-[11px] font-semibold mb-1">
+                {tr('Period Days', 'மாதவிடாய் நாட்கள்')}
+              </label>
               <input
                 type="number"
                 value={periodDays}
@@ -876,7 +958,9 @@ export function WomensHealthModuleScreen({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold mb-1">Pregnancy Wk</label>
+              <label className="block text-[11px] font-semibold mb-1">
+                {tr('Pregnancy Wk', 'கர்ப்ப வாரம்')}
+              </label>
               <input
                 type="number"
                 value={pregnancyWeek}
@@ -887,18 +971,18 @@ export function WomensHealthModuleScreen({
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {symptomChips.map((sym) => (
+            {symptomOptions.map((sym) => (
               <button
-                key={sym}
+                key={sym.key}
                 type="button"
-                onClick={() => toggleSymptom(sym)}
+                onClick={() => toggleSymptom(sym.key)}
                 className={`px-3 py-1 rounded-xl text-xs font-semibold border ${
-                  selectedSymptoms.includes(sym)
+                  selectedSymptoms.includes(sym.key)
                     ? 'bg-pink-600 text-white border-pink-600'
                     : 'border-[#CBD5E1] dark:border-[#334155]'
                 }`}
               >
-                {sym}
+                {sym.label}
               </button>
             ))}
           </div>
@@ -907,7 +991,10 @@ export function WomensHealthModuleScreen({
             rows={2}
             value={privateNote}
             onChange={(e) => setPrivateNote(e.target.value)}
-            placeholder="Private notes or prenatal supplement reminders..."
+            placeholder={tr(
+              'Private notes or prenatal supplement reminders...',
+              'தனிப்பட்ட குறிப்புகள் அல்லது ஊட்டச்சத்து நினைவூட்டல்கள்...'
+            )}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] p-3 text-sm"
           />
 
@@ -926,34 +1013,47 @@ export function WomensHealthModuleScreen({
             }}
             className="w-full rounded-xl bg-pink-600 hover:bg-pink-700 text-white py-2.5 text-sm font-semibold"
           >
-            Save Private Log
+            {tr('Save Private Log', 'தனிப்பட்ட பதிவைச் சேமி')}
           </button>
         </LifeCareCard>
 
         {cycleLogsState.status === 'loading' ? (
-          <LoadingCard label="Loading private cycle logs..." />
+          <LoadingCard
+            label={tr('Loading private cycle logs...', 'தனிப்பட்ட பதிவுகள் ஏற்றப்படுகின்றன...')}
+          />
         ) : cycleLogsState.data.length === 0 ? (
           <EmptyStateCard
             icon={HeartHandshake}
-            title="No Cycle Logs Yet"
-            subtitle="Save your cycle or prenatal week above to track patterns privately."
+            title={tr('No Cycle Logs Yet', 'சுழற்சி பதிவுகள் இல்லை')}
+            subtitle={tr(
+              'Save your cycle or prenatal week above to track patterns privately.',
+              'தனிப்பட்ட முறையில் கண்காணிக்க மேலே உங்கள் சுழற்சி அல்லது கர்ப்ப வாரத்தைச் சேமிக்கவும்.'
+            )}
           />
         ) : (
           <div className="space-y-2.5">
             {cycleLogsState.data.map((c) => (
               <LifeCareCard key={c.id}>
                 <div className="flex items-center justify-between gap-2">
-                  <div className="font-bold text-sm">Start: {c.startDate}</div>
+                  <div className="font-bold text-sm">
+                    {tr('Start:', 'தொடக்கம்:')} {c.startDate}
+                  </div>
                   <div className="flex gap-1.5">
-                    <StatusBadge text={`${c.cycleLengthDays}d cycle`} tone="TEAL" />
+                    <StatusBadge
+                      text={`${c.cycleLengthDays}${tr('d cycle', 'நாள் சுழற்சி')}`}
+                      tone="TEAL"
+                    />
                     {c.pregnancyWeek > 0 && (
-                      <StatusBadge text={`Week ${c.pregnancyWeek}`} tone="INFO" />
+                      <StatusBadge
+                        text={`${tr('Week', 'வாரம்')} ${c.pregnancyWeek}`}
+                        tone="INFO"
+                      />
                     )}
                   </div>
                 </div>
                 {c.symptoms && (
                   <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                    Symptoms: {c.symptoms}
+                    {tr('Symptoms:', 'அறிகுறிகள்:')} {c.symptoms}
                   </p>
                 )}
                 {c.privateNote && (
@@ -995,6 +1095,7 @@ export function ElderlyCareModuleScreen({
   onOpenSos: () => void;
   onBack: () => void;
 }) {
+  const { isTamil, tr } = useI18n();
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [elderlyName, setElderlyName] = useState('');
   const [caregiverName, setCaregiverName] = useState('');
@@ -1004,8 +1105,11 @@ export function ElderlyCareModuleScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Elderly & Caregiver Support"
-        subtitle="Easy-read accessibility, daily check-ins & SOS alerts"
+        title={tr('Elderly & Caregiver Support', 'முதியோர் & பராமரிப்பாளர் உதவி')}
+        subtitle={tr(
+          'Easy-read accessibility, daily check-ins & SOS alerts',
+          'எளிய வாசிப்பு முறை, தினசரி நல விசாரிப்பு & SOS எச்சரிக்கைகள்'
+        )}
         onBack={onBack}
       />
 
@@ -1013,9 +1117,14 @@ export function ElderlyCareModuleScreen({
         <LifeCareCard>
           <label className="flex items-center justify-between gap-3 cursor-pointer">
             <div>
-              <div className="font-bold text-base">Elderly Easy-Read Mode</div>
+              <div className="font-bold text-base">
+                {tr('Elderly Easy-Read Mode', 'முதியோர் எளிய வாசிப்பு முறை')}
+              </div>
               <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                Enlarge buttons, labels, and contrast across LifeCare
+                {tr(
+                  'Enlarge buttons, labels, and contrast across LifeCare',
+                  'LifeCare முழுவதும் பெரிய பொத்தான்கள் மற்றும் தெளிவான எழுத்துகளைப் பயன்படுத்தவும்'
+                )}
               </div>
             </div>
             <input
@@ -1033,7 +1142,7 @@ export function ElderlyCareModuleScreen({
             onClick={onOpenMedicines}
             className="rounded-2xl bg-[#1677E8] hover:bg-[#0E56B3] text-white p-4 font-bold text-base text-left"
           >
-            Open Daily Medicines
+            {tr('Open Daily Medicines', 'தினசரி மருந்துகளைத் திற')}
           </button>
           <button
             type="button"
@@ -1041,29 +1150,36 @@ export function ElderlyCareModuleScreen({
             className="rounded-2xl bg-[#DC3545] hover:bg-red-700 text-white p-4 font-bold text-base text-left flex items-center gap-2"
           >
             <ShieldAlert className="h-5 w-5" />
-            <span>Emergency SOS</span>
+            <span>{tr('Emergency SOS', 'அவசர SOS')}</span>
           </button>
         </div>
 
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Family Caregiver Check-Ins</h2>
+          <h2 className="text-lg font-bold">
+            {tr('Family Caregiver Check-Ins', 'குடும்ப பராமரிப்பாளர் நல நிலை')}
+          </h2>
           <button
             type="button"
             onClick={() => setShowLinkModal(true)}
             className="rounded-xl bg-[#1677E8] text-white px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1"
           >
             <Plus className="h-4 w-4" />
-            <span>Link Caregiver</span>
+            <span>{tr('Link Caregiver', 'பராமரிப்பாளரை இணை')}</span>
           </button>
         </div>
 
         {caregiverLinksState.status === 'loading' ? (
-          <LoadingCard label="Loading caregiver links..." />
+          <LoadingCard
+            label={tr('Loading caregiver links...', 'பராமரிப்பாளர் இணைப்புகள் ஏற்றப்படுகின்றன...')}
+          />
         ) : caregiverLinksState.data.length === 0 ? (
           <EmptyStateCard
             icon={UserCheck}
-            title="No Caregiver Linked Yet"
-            subtitle="Link a trusted family member to share daily wellness check-ins and SOS updates."
+            title={tr('No Caregiver Linked Yet', 'பராமரிப்பாளர் யாரும் இணைக்கப்படவில்லை')}
+            subtitle={tr(
+              'Link a trusted family member to share daily wellness check-ins and SOS updates.',
+              'தினசரி நல நிலை மற்றும் SOS தகவல்களைப் பகிர நம்பகமான குடும்ப உறுப்பினரை இணைக்கவும்.'
+            )}
           />
         ) : (
           <div className="space-y-3">
@@ -1080,7 +1196,7 @@ export function ElderlyCareModuleScreen({
                     </div>
                   </div>
                   <StatusBadge
-                    text={link.wellnessStatus}
+                    text={translateStatus(link.wellnessStatus, isTamil)}
                     tone={
                       link.wellnessStatus === 'GOOD'
                         ? 'SUCCESS'
@@ -1096,7 +1212,7 @@ export function ElderlyCareModuleScreen({
                     onClick={() => void onUpdateWellness(link.id, 'GOOD')}
                     className="rounded-xl bg-[#16A34A] text-white px-4 py-2 text-xs font-semibold"
                   >
-                    I&apos;m Good Today
+                    {tr("I'm Good Today", 'இன்று நலமாக உள்ளேன்')}
                   </button>
                   <button
                     type="button"
@@ -1104,7 +1220,7 @@ export function ElderlyCareModuleScreen({
                     className="rounded-xl bg-[#DC3545] text-white px-4 py-2 text-xs font-semibold inline-flex items-center gap-1"
                   >
                     <PhoneCall className="h-3.5 w-3.5" />
-                    <span>Need Help</span>
+                    <span>{tr('Need Help', 'உதவி தேவை')}</span>
                   </button>
                 </div>
               </LifeCareCard>
@@ -1115,7 +1231,7 @@ export function ElderlyCareModuleScreen({
 
       <Modal
         open={showLinkModal}
-        title="Link Family Caregiver"
+        title={tr('Link Family Caregiver', 'குடும்ப பராமரிப்பாளரை இணை')}
         onClose={() => setShowLinkModal(false)}
       >
         <form
@@ -1139,7 +1255,7 @@ export function ElderlyCareModuleScreen({
             type="text"
             value={elderlyName}
             onChange={(e) => setElderlyName(e.target.value)}
-            placeholder="Senior Family Member Name"
+            placeholder={tr('Senior Family Member Name', 'முதிய குடும்ப உறுப்பினர் பெயர்')}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -1147,7 +1263,7 @@ export function ElderlyCareModuleScreen({
             type="text"
             value={caregiverName}
             onChange={(e) => setCaregiverName(e.target.value)}
-            placeholder="Caregiver Name"
+            placeholder={tr('Caregiver Name', 'பராமரிப்பாளர் பெயர்')}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -1155,14 +1271,14 @@ export function ElderlyCareModuleScreen({
             type="email"
             value={caregiverEmail}
             onChange={(e) => setCaregiverEmail(e.target.value)}
-            placeholder="Caregiver Email (optional)"
+            placeholder={tr('Caregiver Email (optional)', 'பராமரிப்பாளர் மின்னஞ்சல் (விருப்பம்)')}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
           <input
             type="text"
             value={relationship}
             onChange={(e) => setRelationship(e.target.value)}
-            placeholder="Relationship"
+            placeholder={tr('Relationship', 'உறவு')}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
           <div className="flex justify-end gap-2">
@@ -1171,13 +1287,13 @@ export function ElderlyCareModuleScreen({
               onClick={() => setShowLinkModal(false)}
               className="px-4 py-2 font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-[#1677E8] text-white px-4 py-2 font-semibold"
             >
-              Link Caregiver
+              {tr('Link Caregiver', 'பராமரிப்பாளரை இணை')}
             </button>
           </div>
         </form>

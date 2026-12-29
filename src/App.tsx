@@ -141,6 +141,10 @@ import {
   HospitalQueueModuleScreen,
   PharmacyFinderModuleScreen,
 } from './components/modules/HospitalChildCostModules';
+import { ReportAnalyzerModuleScreen } from './components/modules/ReportAnalyzerModule';
+import { LanguageProvider, useI18n } from './LanguageContext';
+import { USER_ROLE_TA } from './i18n/taMeta';
+import { OfflineIndicator, PWAInstallButton } from './components/AndroidAppInstallUI';
 
 const BOOTSTRAP_ADMIN_EMAILS = ['720824103081@hit.edu.in', 'kishoresaravanamuthu2006@gmail.com'];
 
@@ -163,6 +167,10 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDarkTheme);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDarkTheme ? '#0B1320' : '#1677E8');
+    }
     try {
       localStorage.setItem('lifecare_dark_theme', isDarkTheme ? '1' : '0');
     } catch {
@@ -184,82 +192,136 @@ export default function App() {
     return unsub;
   }, [authUser]);
 
+  const [localLang, setLocalLang] = useState<'en' | 'ta'>(() => {
+    try {
+      return localStorage.getItem('lifecare_lang') === 'ta' ? 'ta' : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const [optimisticLang, setOptimisticLang] = useState<'en' | 'ta' | null>(null);
+
   const effectiveProfileState: LiveDataState<UserProfile | null> = authUser
     ? profileState
     : { status: 'success', data: null };
 
+  const activeLang = authUser
+    ? optimisticLang ??
+      (effectiveProfileState.data?.preferredLanguage === 'ta'
+        ? 'ta'
+        : effectiveProfileState.data?.preferredLanguage === 'en'
+          ? 'en'
+          : localLang)
+    : localLang;
+
+  const handleGlobalLanguageChange = (next: 'en' | 'ta') => {
+    setLocalLang(next);
+    setOptimisticLang(next);
+    try {
+      localStorage.setItem('lifecare_lang', next);
+    } catch {
+      // Ignore storage errors
+    }
+    if (authUser && effectiveProfileState.data) {
+      void updateAccessibilityAndConsent({ preferredLanguage: next }).catch(() => {
+        // Handled cleanly if network fails
+      });
+    }
+  };
+
   return (
-    <ErrorBoundary>
-      {authLoading || (authUser && effectiveProfileState.status === 'loading') ? (
-        <div className="min-h-screen bg-[#F5F8FC] dark:bg-[#0B1320] flex flex-col items-center justify-center gap-3 p-6">
-          <Loader2 className="h-8 w-8 animate-spin text-[#1677E8]" />
-          <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-            Loading LifeCare workspace...
-          </p>
-        </div>
-      ) : !authUser ? (
-        <AuthScreen />
-      ) : effectiveProfileState.status === 'error' ? (
-        <div className="min-h-screen bg-[#F5F8FC] dark:bg-[#0B1320] flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#131F33] border border-[#DC3545]/30 p-6 space-y-4 shadow-md">
-            <SafetyNoticeBanner
-              text={formatReadableError(new Error(effectiveProfileState.error || 'Unable to load your LifeCare profile.'))}
-              isUrgent
-            />
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="flex-1 rounded-xl bg-[#1677E8] hover:bg-[#0E56B3] text-white font-semibold py-2.5 px-4 text-sm"
-              >
-                Retry
-              </button>
-              <button
-                type="button"
-                onClick={() => void signOutLifeCare()}
-                className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] font-semibold py-2.5 px-4 text-sm"
-              >
-                Sign Out
-              </button>
+    <LanguageProvider lang={activeLang} onChangeLanguage={handleGlobalLanguageChange}>
+      <ErrorBoundary>
+        <OfflineIndicator />
+        {authLoading || (authUser && effectiveProfileState.status === 'loading') ? (
+          <div className="min-h-screen bg-[#F5F8FC] dark:bg-[#0B1320] flex flex-col items-center justify-center gap-3 p-6">
+            <Loader2 className="h-8 w-8 animate-spin text-[#1677E8]" />
+            <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+              {activeLang === 'ta'
+                ? 'LifeCare தளம் ஏற்றப்படுகிறது...'
+                : 'Loading LifeCare workspace...'}
+            </p>
+          </div>
+        ) : !authUser ? (
+          <AuthScreen />
+        ) : effectiveProfileState.status === 'error' ? (
+          <div className="min-h-screen bg-[#F5F8FC] dark:bg-[#0B1320] flex items-center justify-center p-6">
+            <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#131F33] border border-[#DC3545]/30 p-6 space-y-4 shadow-md">
+              <SafetyNoticeBanner
+                text={formatReadableError(
+                  new Error(
+                    effectiveProfileState.error ||
+                      (activeLang === 'ta'
+                        ? 'உங்கள் LifeCare சுயவிவரத்தை ஏற்ற முடியவில்லை.'
+                        : 'Unable to load your LifeCare profile.')
+                  )
+                )}
+                isUrgent
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="flex-1 rounded-xl bg-[#1677E8] hover:bg-[#0E56B3] text-white font-semibold py-2.5 px-4 text-sm"
+                >
+                  {activeLang === 'ta' ? 'மீண்டும் முயற்சி' : 'Retry'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void signOutLifeCare()}
+                  className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] font-semibold py-2.5 px-4 text-sm"
+                >
+                  {activeLang === 'ta' ? 'வெளியேறு' : 'Sign Out'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      ) : !effectiveProfileState.data ||
-        !effectiveProfileState.data.consentAccepted ||
-        editingProfile ? (
-        <OnboardingScreen
-          defaultName={authUser.displayName || ''}
-          defaultEmail={authUser.email || ''}
-          existingProfile={effectiveProfileState.data}
-          onComplete={async (params) => {
-            await saveOnboardingProfile({
-              displayName: params.displayName,
-              email: authUser.email || '',
-              phone: params.phone,
-              role: params.role,
-              preferredLanguage: params.preferredLanguage,
-              lowBandwidthMode: params.lowBandwidthMode,
-              elderlyMode: params.elderlyMode,
-              consentAccepted: params.consentAccepted,
-              aiTrainingConsent: params.aiTrainingConsent,
-              bloodGroup: params.bloodGroup,
-              allergies: params.allergies,
-              emergencyNotes: params.emergencyNotes,
-              isNewProfile: params.isNewProfile,
-            });
-            setEditingProfile(false);
-          }}
-        />
-      ) : (
-        <LifeCareMainShell
-          user={authUser}
-          profile={effectiveProfileState.data}
-          isDarkTheme={isDarkTheme}
-          onToggleDarkTheme={setIsDarkTheme}
-          onRequestEditProfile={() => setEditingProfile(true)}
-        />
-      )}
-    </ErrorBoundary>
+        ) : !effectiveProfileState.data ||
+          !effectiveProfileState.data.consentAccepted ||
+          editingProfile ? (
+          <OnboardingScreen
+            defaultName={authUser.displayName || ''}
+            defaultEmail={authUser.email || ''}
+            existingProfile={effectiveProfileState.data}
+            onComplete={async (params) => {
+              const nextLang = params.preferredLanguage === 'ta' ? 'ta' : 'en';
+              setLocalLang(nextLang);
+              setOptimisticLang(nextLang);
+              try {
+                localStorage.setItem('lifecare_lang', nextLang);
+              } catch {
+                // Ignore storage errors
+              }
+              await saveOnboardingProfile({
+                displayName: params.displayName,
+                email: authUser.email || '',
+                phone: params.phone,
+                role: params.role,
+                preferredLanguage: params.preferredLanguage,
+                lowBandwidthMode: params.lowBandwidthMode,
+                elderlyMode: params.elderlyMode,
+                consentAccepted: params.consentAccepted,
+                aiTrainingConsent: params.aiTrainingConsent,
+                bloodGroup: params.bloodGroup,
+                allergies: params.allergies,
+                emergencyNotes: params.emergencyNotes,
+                isNewProfile: params.isNewProfile,
+              });
+              setEditingProfile(false);
+            }}
+          />
+        ) : (
+          <LifeCareMainShell
+            user={authUser}
+            profile={effectiveProfileState.data}
+            isDarkTheme={isDarkTheme}
+            onToggleDarkTheme={setIsDarkTheme}
+            onRequestEditProfile={() => setEditingProfile(true)}
+            onOptimisticLanguageChange={handleGlobalLanguageChange}
+          />
+        )}
+      </ErrorBoundary>
+    </LanguageProvider>
   );
 }
 
@@ -269,14 +331,45 @@ function LifeCareMainShell({
   isDarkTheme,
   onToggleDarkTheme,
   onRequestEditProfile,
+  onOptimisticLanguageChange,
 }: {
   user: User;
   profile: UserProfile;
   isDarkTheme: boolean;
   onToggleDarkTheme: (val: boolean) => void;
   onRequestEditProfile: () => void;
+  onOptimisticLanguageChange: (lang: 'en' | 'ta') => void;
 }) {
-  const [activeScreen, setActiveScreen] = useState<AppScreenId>('HOME');
+  const { isTamil, tr } = useI18n();
+  const [activeScreen, setActiveScreen] = useState<AppScreenId>(() => {
+    if (typeof window === 'undefined') return 'HOME';
+    const param = new URLSearchParams(window.location.search).get('screen');
+    const validScreens: AppScreenId[] = [
+      'HOME',
+      'APPOINTMENTS',
+      'HEALTH_HUB',
+      'AI_ASSISTANT',
+      'PROFILE',
+      'EMERGENCY_SOS',
+      'REPORT_ANALYZER',
+      'MEDICINES',
+      'HEALTH_TRACKER',
+      'MENTAL_HEALTH',
+      'MEDICAL_RECORDS',
+      'BLOOD_DONOR',
+      'WOMENS_HEALTH',
+      'ELDERLY_CARE',
+      'HOSPITAL_QUEUE',
+      'PHARMACY_FINDER',
+      'CHILD_VACCINATION',
+      'RURAL_CARE',
+      'COST_ESTIMATOR',
+    ];
+    if (param && validScreens.includes(param as AppScreenId)) {
+      return param as AppScreenId;
+    }
+    return 'HOME';
+  });
   const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
 
   const isAdminUser = Boolean(
@@ -442,11 +535,11 @@ function LifeCareMainShell({
   };
 
   const navTabs: Array<{ id: AppScreenId; label: string; icon: typeof Home }> = [
-    { id: 'HOME', label: 'Home', icon: Home },
-    { id: 'APPOINTMENTS', label: 'Care', icon: Calendar },
-    { id: 'HEALTH_HUB', label: 'Health', icon: LayoutGrid },
-    { id: 'AI_ASSISTANT', label: 'AI', icon: Sparkles },
-    { id: 'PROFILE', label: 'Profile', icon: UserIcon },
+    { id: 'HOME', label: tr('Home', 'முகப்பு'), icon: Home },
+    { id: 'APPOINTMENTS', label: tr('Care', 'மருத்துவம்'), icon: Calendar },
+    { id: 'HEALTH_HUB', label: tr('Health', 'நல மையம்'), icon: LayoutGrid },
+    { id: 'AI_ASSISTANT', label: tr('AI', 'AI'), icon: Sparkles },
+    { id: 'PROFILE', label: tr('Profile', 'சுயவிவரம்'), icon: UserIcon },
   ];
 
   const isTopTab = (id: AppScreenId) =>
@@ -474,7 +567,7 @@ function LifeCareMainShell({
                     'TAKEN',
                     Math.max(0, med.remainingQuantity - 1)
                   ),
-                `${med.name} marked taken`
+                tr(`${med.name} marked taken`, `${med.name} எடுக்கப்பட்டது எனப் பதிவானது`)
               )
             }
             onMarkNotificationRead={(id) =>
@@ -500,18 +593,24 @@ function LifeCareMainShell({
             isAdminUser={isAdminUser}
             isDarkTheme={isDarkTheme}
             onToggleDarkTheme={onToggleDarkTheme}
-            onUpdateAccessibility={(params) =>
+            onUpdateAccessibility={(params) => {
+              if (params.preferredLanguage === 'en' || params.preferredLanguage === 'ta') {
+                onOptimisticLanguageChange(params.preferredLanguage);
+              }
               void runAction(
                 () => updateAccessibilityAndConsent(params),
-                'Preferences updated'
-              )
-            }
+                tr('Preferences updated', 'விருப்பங்கள் புதுப்பிக்கப்பட்டன')
+              );
+            }}
             onEditFullProfile={onRequestEditProfile}
             onOpenPortal={setActiveScreen}
             onSeedDemo={() =>
               void runAction(
                 () => seedDebugDemoEcosystem(),
-                'Seeded labeled [DEMO] doctors, hospital & pharmacy'
+                tr(
+                  'Seeded labeled [DEMO] doctors, hospital & pharmacy',
+                  'மாதிரி [DEMO] மருத்துவர்கள், மருத்துவமனை & மருந்தகம் சேர்க்கப்பட்டன'
+                )
               )
             }
           />
@@ -582,9 +681,12 @@ function LifeCareMainShell({
                 `Appointment ${status.toLowerCase()}`
               )
             }
-            onToggleLanguage={(lang) =>
-              void runAction(() => updateAccessibilityAndConsent({ preferredLanguage: lang }))
-            }
+            onToggleLanguage={(lang) => {
+              if (lang === 'en' || lang === 'ta') {
+                onOptimisticLanguageChange(lang);
+              }
+              void runAction(() => updateAccessibilityAndConsent({ preferredLanguage: lang }));
+            }}
             onToggleLowBandwidth={(val) =>
               void runAction(() => updateAccessibilityAndConsent({ lowBandwidthMode: val }))
             }
@@ -689,6 +791,19 @@ function LifeCareMainShell({
             }
             onDeleteRecord={(id) =>
               runAction(() => deleteMedicalRecord(id), 'Medical record deleted')
+            }
+            onBack={() => setActiveScreen('HEALTH_HUB')}
+          />
+        );
+
+      case 'REPORT_ANALYZER':
+        return (
+          <ReportAnalyzerModuleScreen
+            preferredLanguage={profile.preferredLanguage || 'en'}
+            onOpenSos={() => setActiveScreen('EMERGENCY_SOS')}
+            onOpenAppointments={() => setActiveScreen('APPOINTMENTS')}
+            onSaveToRecords={(rec) =>
+              runAction(() => addMedicalRecord(rec), 'Analyzed report saved to Records Vault')
             }
             onBack={() => setActiveScreen('HEALTH_HUB')}
           />
@@ -951,7 +1066,7 @@ function LifeCareMainShell({
             <div>
               <div className="font-extrabold text-lg leading-none">LifeCare</div>
               <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-                Smart Healthcare
+                {tr('Smart Healthcare', 'ஸ்மார்ட் நல சேவை')}
               </div>
             </div>
           </div>
@@ -981,21 +1096,26 @@ function LifeCareMainShell({
           </nav>
         </div>
 
-        <div className="rounded-xl bg-[#F5F8FC] dark:bg-[#0B1320] p-3 text-xs space-y-1">
-          <div className="font-bold truncate">{profile.displayName}</div>
-          <div className="text-[#64748B] dark:text-[#94A3B8] truncate">
-            {UserRole[profile.role as keyof typeof UserRole] || profile.role}
+        <div className="space-y-2.5">
+          <PWAInstallButton />
+          <div className="rounded-xl bg-[#F5F8FC] dark:bg-[#0B1320] p-3 text-xs space-y-1">
+            <div className="font-bold truncate">{profile.displayName}</div>
+            <div className="text-[#64748B] dark:text-[#94A3B8] truncate">
+              {isTamil
+                ? USER_ROLE_TA[profile.role as UserRole]?.label || profile.role
+                : UserRole[profile.role as keyof typeof UserRole] || profile.role}
+            </div>
           </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 md:pl-60 pb-20 md:pb-8">
+      <main className="flex-1 md:pl-60 pb-22 md:pb-8">
         <div className="max-w-4xl mx-auto">{renderScreen()}</div>
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#131F33]/95 backdrop-blur border-t border-[#CBD5E1]/60 dark:border-[#334155] grid grid-cols-5 py-1.5 no-print">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#131F33]/95 backdrop-blur border-t border-[#CBD5E1]/60 dark:border-[#334155] grid grid-cols-5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] no-print">
         {navTabs.map((tab) => {
           const Icon = tab.icon;
           const selected =

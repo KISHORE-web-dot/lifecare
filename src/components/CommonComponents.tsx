@@ -8,6 +8,7 @@ import {
   Calendar,
   Droplets,
   FileHeart,
+  FileSearch,
   HeartPulse,
   Info,
   Loader2,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import { type AppScreenId } from '../types/models';
 import { formatReadableError } from '../firebase';
+import { useI18n } from '../LanguageContext';
 
 export const DISCLAIMERS = {
   EMERGENCY_SOS:
@@ -167,6 +169,14 @@ export const ALL_FIFTEEN_MODULES: HealthModuleTile[] = [
     colorClass: 'text-slate-600 dark:text-slate-300',
     bgClass: 'bg-slate-500/12',
   },
+  {
+    id: 'REPORT_ANALYZER',
+    title: 'Report Lab',
+    subtitle: 'AI lab & Rx scan',
+    icon: FileSearch,
+    colorClass: 'text-[#1677E8]',
+    bgClass: 'bg-[#1677E8]/12',
+  },
 ];
 
 export type BadgeTone = 'INFO' | 'TEAL' | 'SUCCESS' | 'WARNING' | 'EMERGENCY';
@@ -252,6 +262,7 @@ export function LifeCareModuleTopBar({
   onBack?: () => void;
   actions?: ReactNode;
 }) {
+  const { tr } = useI18n();
   return (
     <header className="sticky top-0 z-20 bg-[#F5F8FC]/95 dark:bg-[#0B1320]/95 backdrop-blur border-b border-[#CBD5E1]/50 dark:border-[#334155]/70 px-4 py-3 flex items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
@@ -259,7 +270,7 @@ export function LifeCareModuleTopBar({
           <button
             type="button"
             onClick={onBack}
-            aria-label="Navigate back"
+            aria-label={tr('Navigate back', 'பின்செல்')}
             className="h-10 w-10 rounded-xl border border-[#CBD5E1]/70 dark:border-[#334155] bg-white dark:bg-[#131F33] flex items-center justify-center hover:bg-[#EAF0F8] dark:hover:bg-[#1E2D45] transition-colors shrink-0"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -279,12 +290,13 @@ export function LifeCareModuleTopBar({
   );
 }
 
-export function LoadingCard({ label = 'Syncing securely with LifeCare...' }: { label?: string }) {
+export function LoadingCard({ label }: { label?: string }) {
+  const { tr } = useI18n();
   return (
     <LifeCareCard>
       <div className="flex items-center gap-3 text-sm text-[#64748B] dark:text-[#94A3B8]">
         <Loader2 className="h-5 w-5 animate-spin text-[#1677E8]" />
-        <span>{label}</span>
+        <span>{label || tr('Syncing securely with LifeCare...', 'LifeCare உடன் பாதுகாப்பாக ஒத்திசைக்கிறது...')}</span>
       </div>
     </LifeCareCard>
   );
@@ -396,6 +408,7 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { tr } = useI18n();
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
@@ -405,7 +418,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={tr('Close dialog', 'உரையாடலை மூடு')}
             className="h-9 w-9 rounded-xl hover:bg-[#EAF0F8] dark:hover:bg-[#1E2D45] flex items-center justify-center"
           >
             <X className="h-5 w-5" />

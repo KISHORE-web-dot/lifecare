@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   limit,
   onSnapshot,
   query,
@@ -805,68 +806,93 @@ export async function seedDebugDemoEcosystem(): Promise<void> {
     throw new Error('Demo seeding is only enabled in development mode.');
   }
   const uid = requireUid();
-  try {
-    await setDoc(doc(db, 'doctors', 'demo_doc_meera'), {
-      ownerId: uid,
-      name: '[DEMO] Dr. Meera Sundaram',
-      specialty: 'General Medicine',
-      location: 'Chennai Rural Connect',
-      qualification: 'MBBS, MD (General Medicine)',
-      experienceYears: 11,
-      consultationFee: 350,
-      languagesCsv: 'Tamil, English',
-      slotsCsv: '09:30 AM,11:30 AM,04:30 PM',
-      verified: false,
-      telemedicineReady: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+  const demoEntries: Array<{
+    collectionName: 'doctors' | 'hospitals' | 'pharmacies';
+    docId: string;
+    data: Record<string, unknown>;
+  }> = [
+    {
+      collectionName: 'doctors',
+      docId: 'demo_doc_meera',
+      data: {
+        ownerId: uid,
+        name: '[DEMO] Dr. Meera Sundaram',
+        specialty: 'General Medicine',
+        location: 'Chennai Rural Connect',
+        qualification: 'MBBS, MD (General Medicine)',
+        experienceYears: 11,
+        consultationFee: 350,
+        languagesCsv: 'Tamil, English',
+        slotsCsv: '09:30 AM,11:30 AM,04:30 PM',
+        verified: false,
+        telemedicineReady: true,
+      },
+    },
+    {
+      collectionName: 'doctors',
+      docId: 'demo_doc_arjun',
+      data: {
+        ownerId: uid,
+        name: '[DEMO] Dr. Arjun Nair',
+        specialty: 'Pediatrics & Child Care',
+        location: 'Coimbatore Hub',
+        qualification: 'MBBS, DCH',
+        experienceYears: 9,
+        consultationFee: 450,
+        languagesCsv: 'English, Tamil',
+        slotsCsv: '10:00 AM,02:00 PM,06:00 PM',
+        verified: false,
+        telemedicineReady: true,
+      },
+    },
+    {
+      collectionName: 'hospitals',
+      docId: 'demo_hosp_city',
+      data: {
+        ownerId: uid,
+        name: '[DEMO] LifeCare Community Hospital',
+        location: 'Anna Nagar, Chennai',
+        departmentsCsv: 'General Medicine,Cardiology,Pediatrics,Maternity,Emergency',
+        currentTokenNumber: 14,
+        activeQueueCount: 4,
+        avgConsultMinutes: 8,
+        consultationEstimate: 400,
+        diagnosticEstimate: 1100,
+        procedureEstimate: 12500,
+        emergencyPhone: '108',
+        verified: false,
+      },
+    },
+    {
+      collectionName: 'pharmacies',
+      docId: 'demo_pharm_green',
+      data: {
+        ownerId: uid,
+        name: '[DEMO] MedTrust 24x7 Pharmacy',
+        location: 'T. Nagar, Chennai',
+        operatingHours: 'Open 24 Hours (Demo)',
+        phone: '044-0000-1111',
+        catalogSummary:
+          'Chronic care, pediatric syrups, inhalers, insulin (availability verified on request)',
+        verified: false,
+      },
+    },
+  ];
 
-    await setDoc(doc(db, 'doctors', 'demo_doc_arjun'), {
-      ownerId: uid,
-      name: '[DEMO] Dr. Arjun Nair',
-      specialty: 'Pediatrics & Child Care',
-      location: 'Coimbatore Hub',
-      qualification: 'MBBS, DCH',
-      experienceYears: 9,
-      consultationFee: 450,
-      languagesCsv: 'English, Tamil',
-      slotsCsv: '10:00 AM,02:00 PM,06:00 PM',
-      verified: false,
-      telemedicineReady: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    await setDoc(doc(db, 'hospitals', 'demo_hosp_city'), {
-      ownerId: uid,
-      name: '[DEMO] LifeCare Community Hospital',
-      location: 'Anna Nagar, Chennai',
-      departmentsCsv: 'General Medicine,Cardiology,Pediatrics,Maternity,Emergency',
-      currentTokenNumber: 14,
-      activeQueueCount: 4,
-      avgConsultMinutes: 8,
-      consultationEstimate: 400,
-      diagnosticEstimate: 1100,
-      procedureEstimate: 12500,
-      emergencyPhone: '108',
-      verified: false,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    await setDoc(doc(db, 'pharmacies', 'demo_pharm_green'), {
-      ownerId: uid,
-      name: '[DEMO] MedTrust 24x7 Pharmacy',
-      location: 'T. Nagar, Chennai',
-      operatingHours: 'Open 24 Hours (Demo)',
-      phone: '044-0000-1111',
-      catalogSummary: 'Chronic care, pediatric syrups, inhalers, insulin (availability verified on request)',
-      verified: false,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, 'demo_seed');
+  for (const entry of demoEntries) {
+    const path = `${entry.collectionName}/${entry.docId}`;
+    const ref = doc(db, entry.collectionName, entry.docId);
+    try {
+      const existing = await getDoc(ref);
+      if (!existing.exists()) {
+        await setDoc(ref, {
+          ...entry.data,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
   }
 }

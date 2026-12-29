@@ -21,6 +21,8 @@ import {
   type UserProfile,
   VerificationStatus,
 } from '../types/models';
+import { useI18n } from '../LanguageContext';
+import { translateStatus } from '../i18n/taMeta';
 
 export function DoctorPortalScreen({
   currentUserId,
@@ -56,6 +58,7 @@ export function DoctorPortalScreen({
   ) => void;
   onBack: () => void;
 }) {
+  const { isTamil, tr } = useI18n();
   const myDoctor = doctorsState.data.find((d) => d.ownerId === currentUserId);
   const [draft, setDraft] = useState<{
     name?: string;
@@ -83,16 +86,25 @@ export function DoctorPortalScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Doctor Portal"
-        subtitle="Credentials, availability slots & patient consultations"
+        title={tr('Doctor Portal', 'மருத்துவர் போர்ட்டல்')}
+        subtitle={tr(
+          'Credentials, availability slots & patient consultations',
+          'தகுதிகள், நேர அட்டவணை & நோயாளர் ஆலோசனைகள்'
+        )}
         onBack={onBack}
       />
       <div className="p-4 sm:p-6 space-y-5">
         <LifeCareCard>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-bold text-base">Doctor Practice Profile</h2>
+            <h2 className="font-bold text-base">
+              {tr('Doctor Practice Profile', 'மருத்துவர் பணி சுயவிவரம்')}
+            </h2>
             <StatusBadge
-              text={myDoctor?.verified ? 'Verified' : 'Pending Admin Review'}
+              text={
+                myDoctor?.verified
+                  ? tr('Verified', 'சரிபார்க்கப்பட்டது')
+                  : tr('Pending Admin Review', 'நிர்வாக சரிபார்ப்பு நிலுவையில்')
+              }
               tone={myDoctor?.verified ? 'SUCCESS' : 'WARNING'}
               showVerifiedIcon={Boolean(myDoctor?.verified)}
             />
@@ -102,61 +114,61 @@ export function DoctorPortalScreen({
               type="text"
               value={name}
               onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-              placeholder="Doctor Name"
+              placeholder={tr('Doctor Name', 'மருத்துவர் பெயர்')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="text"
               value={specialty}
               onChange={(e) => setDraft((d) => ({ ...d, specialty: e.target.value }))}
-              placeholder="Specialty"
+              placeholder={tr('Specialty', 'மருத்துவத் துறை')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="text"
               value={qualification}
               onChange={(e) => setDraft((d) => ({ ...d, qualification: e.target.value }))}
-              placeholder="Qualifications"
+              placeholder={tr('Qualifications', 'கல்வித் தகுதி')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="text"
               value={location}
               onChange={(e) => setDraft((d) => ({ ...d, location: e.target.value }))}
-              placeholder="Clinic / City"
+              placeholder={tr('Clinic / City', 'மருத்துவமனை / நகரம்')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="number"
               value={expYears}
               onChange={(e) => setDraft((d) => ({ ...d, expYears: e.target.value }))}
-              placeholder="Experience (years)"
+              placeholder={tr('Experience (years)', 'அனுபவம் (ஆண்டுகள்)')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="number"
               value={fee}
               onChange={(e) => setDraft((d) => ({ ...d, fee: e.target.value }))}
-              placeholder="Fee (₹)"
+              placeholder={tr('Fee (₹)', 'கட்டணம் (₹)')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="text"
               value={languages}
               onChange={(e) => setDraft((d) => ({ ...d, languages: e.target.value }))}
-              placeholder="Languages (CSV)"
+              placeholder={tr('Languages (CSV)', 'மொழிகள் (CSV)')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2 sm:col-span-2"
             />
             <input
               type="text"
               value={slots}
               onChange={(e) => setDraft((d) => ({ ...d, slots: e.target.value }))}
-              placeholder="Available Slots (CSV)"
+              placeholder={tr('Available Slots (CSV)', 'கிடைக்கும் நேரங்கள் (CSV)')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2 sm:col-span-2"
             />
           </div>
           <label className="flex items-center justify-between text-sm cursor-pointer">
-            <span>Telemedicine Consultations Ready</span>
+            <span>{tr('Telemedicine Consultations Ready', 'தொலை மருத்துவ ஆலோசனைக்குத் தயார்')}</span>
             <input
               type="checkbox"
               checked={teleReady}
@@ -185,24 +197,39 @@ export function DoctorPortalScreen({
             }}
             className="w-full rounded-xl bg-[#1677E8] hover:bg-[#0E56B3] text-white py-2.5 text-sm font-semibold"
           >
-            {myDoctor ? 'Update Practice Profile' : 'Register Doctor Profile'}
+            {myDoctor
+              ? tr('Update Practice Profile', 'பணி சுயவிவரத்தைப் புதுப்பி')
+              : tr('Register Doctor Profile', 'மருத்துவர் சுயவிவரத்தைப் பதிவு செய்')}
           </button>
         </LifeCareCard>
 
         <div className="space-y-3">
-          <h2 className="text-lg font-bold">Patient Consultation Queue</h2>
+          <h2 className="text-lg font-bold">
+            {tr('Patient Consultation Queue', 'நோயாளர் ஆலோசனை வரிசை')}
+          </h2>
           {doctorAppointmentsState.status === 'loading' ? (
-            <LoadingCard label="Loading patient consultations..." />
+            <LoadingCard
+              label={tr(
+                'Loading patient consultations...',
+                'நோயாளர் ஆலோசனைகள் ஏற்றப்படுகின்றன...'
+              )}
+            />
           ) : doctorAppointmentsState.status === 'error' ? (
             <SafetyNoticeBanner
-              text={doctorAppointmentsState.error || 'Error loading consultations'}
+              text={
+                doctorAppointmentsState.error ||
+                tr('Error loading consultations', 'ஆலோசனைகளை ஏற்றுவதில் பிழை')
+              }
               isUrgent
             />
           ) : doctorAppointmentsState.data.length === 0 ? (
             <EmptyStateCard
               icon={Stethoscope}
-              title="No Patient Appointments Yet"
-              subtitle="Booked patient consultations assigned to your doctor profile appear here."
+              title={tr('No Patient Appointments Yet', 'நோயாளர் சந்திப்புகள் எதுவும் இல்லை')}
+              subtitle={tr(
+                'Booked patient consultations assigned to your doctor profile appear here.',
+                'உங்களுக்காக முன்பதிவு செய்யப்பட்ட நோயாளர் ஆலோசனைகள் இங்கே தோன்றும்.'
+              )}
             />
           ) : (
             doctorAppointmentsState.data.map((appt) => (
@@ -215,7 +242,7 @@ export function DoctorPortalScreen({
                     </div>
                   </div>
                   <StatusBadge
-                    text={appt.status}
+                    text={translateStatus(appt.status, isTamil)}
                     tone={
                       appt.status === 'CONFIRMED' || appt.status === 'COMPLETED'
                         ? 'SUCCESS'
@@ -226,7 +253,9 @@ export function DoctorPortalScreen({
                   />
                 </div>
                 {appt.prescriptionNotes && (
-                  <p className="text-xs">Rx Notes: {appt.prescriptionNotes}</p>
+                  <p className="text-xs">
+                    {tr('Rx Notes:', 'மருந்துச்சீட்டு குறிப்பு:')} {appt.prescriptionNotes}
+                  </p>
                 )}
                 {appt.status !== 'COMPLETED' && appt.status !== 'CANCELLED' && (
                   <div className="flex flex-wrap gap-2">
@@ -237,7 +266,7 @@ export function DoctorPortalScreen({
                       }
                       className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-1.5 text-xs font-semibold"
                     >
-                      Confirm
+                      {tr('Confirm', 'உறுதி செய்')}
                     </button>
                     <button
                       type="button"
@@ -247,7 +276,7 @@ export function DoctorPortalScreen({
                       }}
                       className="rounded-xl bg-[#1677E8] text-white px-3.5 py-1.5 text-xs font-semibold"
                     >
-                      Complete &amp; Write Rx
+                      {tr('Complete & Write Rx', 'முடித்து மருந்துச்சீட்டு எழுது')}
                     </button>
                   </div>
                 )}
@@ -259,7 +288,7 @@ export function DoctorPortalScreen({
 
       <Modal
         open={Boolean(rxTargetAppt)}
-        title={`Consultation Notes (${rxTargetAppt?.patientName || ''})`}
+        title={`${tr('Consultation Notes', 'ஆலோசனைக் குறிப்புகள்')} (${rxTargetAppt?.patientName || ''})`}
         onClose={() => setRxTargetAppt(null)}
       >
         <div className="space-y-3">
@@ -267,7 +296,10 @@ export function DoctorPortalScreen({
             rows={4}
             value={rxText}
             onChange={(e) => setRxText(e.target.value)}
-            placeholder="Clinical Summary & Prescription Notes"
+            placeholder={tr(
+              'Clinical Summary & Prescription Notes',
+              'மருத்துவ சுருக்கம் & மருந்துச்சீட்டு குறிப்புகள்'
+            )}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] p-3 text-sm"
           />
           <div className="flex justify-end gap-2">
@@ -276,7 +308,7 @@ export function DoctorPortalScreen({
               onClick={() => setRxTargetAppt(null)}
               className="px-4 py-2 text-sm font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="button"
@@ -287,7 +319,7 @@ export function DoctorPortalScreen({
               }}
               className="rounded-xl bg-[#1677E8] text-white px-4 py-2 text-sm font-semibold"
             >
-              Complete Visit
+              {tr('Complete Visit', 'ஆலோசனையை முடி')}
             </button>
           </div>
         </div>
@@ -325,6 +357,7 @@ export function HospitalPortalScreen({
   onUpdateToken: (id: string, status: string, waitMins: number) => void;
   onBack: () => void;
 }) {
+  const { isTamil, tr } = useI18n();
   const myHospital = hospitalsState.data.find((h) => h.ownerId === currentUserId);
   const [draft, setDraft] = useState<{
     name?: string;
@@ -355,16 +388,25 @@ export function HospitalPortalScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Hospital Admin Portal"
-        subtitle="Live OPD queues, departments & cost estimates"
+        title={tr('Hospital Admin Portal', 'மருத்துவமனை நிர்வாக போர்ட்டல்')}
+        subtitle={tr(
+          'Live OPD queues, departments & cost estimates',
+          'நேரடி OPD வரிசைகள், துறைகள் & கட்டண மதிப்பீடுகள்'
+        )}
         onBack={onBack}
       />
       <div className="p-4 sm:p-6 space-y-5">
         <LifeCareCard>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-bold text-base">Hospital Configuration</h2>
+            <h2 className="font-bold text-base">
+              {tr('Hospital Configuration', 'மருத்துவமனை அமைப்புகள்')}
+            </h2>
             <StatusBadge
-              text={myHospital?.verified ? 'Verified' : 'Pending Review'}
+              text={
+                myHospital?.verified
+                  ? tr('Verified', 'சரிபார்க்கப்பட்டது')
+                  : tr('Pending Review', 'சரிபார்ப்பு நிலுவையில்')
+              }
               tone={myHospital?.verified ? 'SUCCESS' : 'WARNING'}
               showVerifiedIcon={Boolean(myHospital?.verified)}
             />
@@ -374,21 +416,21 @@ export function HospitalPortalScreen({
               type="text"
               value={name}
               onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-              placeholder="Hospital Name"
+              placeholder={tr('Hospital Name', 'மருத்துவமனை பெயர்')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="text"
               value={location}
               onChange={(e) => setDraft((d) => ({ ...d, location: e.target.value }))}
-              placeholder="Address / City"
+              placeholder={tr('Address / City', 'முகவரி / நகரம்')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="text"
               value={departments}
               onChange={(e) => setDraft((d) => ({ ...d, departments: e.target.value }))}
-              placeholder="Departments (CSV)"
+              placeholder={tr('Departments (CSV)', 'துறைகள் (CSV)')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2 sm:col-span-2"
             />
           </div>
@@ -397,42 +439,42 @@ export function HospitalPortalScreen({
               type="number"
               value={currentToken}
               onChange={(e) => setDraft((d) => ({ ...d, currentToken: e.target.value }))}
-              placeholder="Serving #"
+              placeholder={tr('Serving #', 'நடப்பு #')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="number"
               value={activeCount}
               onChange={(e) => setDraft((d) => ({ ...d, activeCount: e.target.value }))}
-              placeholder="Waiting"
+              placeholder={tr('Waiting', 'காத்திருப்பு')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="number"
               value={avgMins}
               onChange={(e) => setDraft((d) => ({ ...d, avgMins: e.target.value }))}
-              placeholder="Avg Min"
+              placeholder={tr('Avg Min', 'சராசரி நிமி')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="number"
               value={consultEst}
               onChange={(e) => setDraft((d) => ({ ...d, consultEst: e.target.value }))}
-              placeholder="Consult ₹"
+              placeholder={tr('Consult ₹', 'ஆலோசனை ₹')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="number"
               value={diagEst}
               onChange={(e) => setDraft((d) => ({ ...d, diagEst: e.target.value }))}
-              placeholder="Diag ₹"
+              placeholder={tr('Diag ₹', 'பரிசோதனை ₹')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="number"
               value={procEst}
               onChange={(e) => setDraft((d) => ({ ...d, procEst: e.target.value }))}
-              placeholder="Proc ₹"
+              placeholder={tr('Proc ₹', 'சிகிச்சை ₹')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
           </div>
@@ -440,7 +482,7 @@ export function HospitalPortalScreen({
             type="text"
             value={emergencyPhone}
             onChange={(e) => setDraft((d) => ({ ...d, emergencyPhone: e.target.value }))}
-            placeholder="Emergency Desk Phone"
+            placeholder={tr('Emergency Desk Phone', 'அவசரப் பிரிவு தொலைபேசி')}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2 text-sm"
           />
           <button
@@ -465,24 +507,34 @@ export function HospitalPortalScreen({
             }}
             className="w-full rounded-xl bg-[#1677E8] hover:bg-[#0E56B3] text-white py-2.5 text-sm font-semibold"
           >
-            {myHospital ? 'Update Hospital Settings' : 'Register Hospital'}
+            {myHospital
+              ? tr('Update Hospital Settings', 'மருத்துவமனை அமைப்புகளைப் புதுப்பி')
+              : tr('Register Hospital', 'மருத்துவமனையைப் பதிவு செய்')}
           </button>
         </LifeCareCard>
 
         <div className="space-y-3">
-          <h2 className="text-lg font-bold">Live Patient Queue Tokens</h2>
+          <h2 className="text-lg font-bold">
+            {tr('Live Patient Queue Tokens', 'நேரடி நோயாளர் வரிசை டோக்கன்கள்')}
+          </h2>
           {hospitalTokensState.status === 'loading' ? (
-            <LoadingCard label="Loading hospital tokens..." />
+            <LoadingCard label={tr('Loading hospital tokens...', 'டோக்கன்கள் ஏற்றப்படுகின்றன...')} />
           ) : hospitalTokensState.status === 'error' ? (
             <SafetyNoticeBanner
-              text={hospitalTokensState.error || 'Error loading hospital tokens'}
+              text={
+                hospitalTokensState.error ||
+                tr('Error loading hospital tokens', 'டோக்கன்களை ஏற்றுவதில் பிழை')
+              }
               isUrgent
             />
           ) : hospitalTokensState.data.length === 0 ? (
             <EmptyStateCard
               icon={Building2}
-              title="No Active Queue Tokens"
-              subtitle="Patient tokens generated for your hospital appear here in token order."
+              title={tr('No Active Queue Tokens', 'செயலில் டோக்கன்கள் இல்லை')}
+              subtitle={tr(
+                'Patient tokens generated for your hospital appear here in token order.',
+                'உங்கள் மருத்துவமனைக்காக நோயாளர்கள் உருவாக்கும் டோக்கன்கள் இங்கே வரிசையாகத் தோன்றும்.'
+              )}
             />
           ) : (
             hospitalTokensState.data.map((tok) => (
@@ -490,13 +542,13 @@ export function HospitalPortalScreen({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="font-bold">
-                      Token #{tok.tokenNumber} &bull; {tok.patientName}
+                      {tr('Token', 'டோக்கன்')} #{tok.tokenNumber} &bull; {tok.patientName}
                     </div>
                     <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                      {tok.department} &bull; Wait ~{tok.estimatedWaitMinutes}m
+                      {tok.department} &bull; {tr('Wait', 'காத்திருப்பு')} ~{tok.estimatedWaitMinutes}m
                     </div>
                   </div>
-                  <StatusBadge text={tok.status} tone="INFO" />
+                  <StatusBadge text={translateStatus(tok.status, isTamil)} tone="INFO" />
                 </div>
                 {tok.status !== 'COMPLETED' && tok.status !== 'CANCELLED' && (
                   <div className="flex flex-wrap gap-2">
@@ -505,14 +557,14 @@ export function HospitalPortalScreen({
                       onClick={() => onUpdateToken(tok.id, 'IN_CONSULTATION', 0)}
                       className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-1.5 text-xs font-semibold"
                     >
-                      Call Next
+                      {tr('Call Next', 'அடுத்தவரை அழை')}
                     </button>
                     <button
                       type="button"
                       onClick={() => onUpdateToken(tok.id, 'COMPLETED', 0)}
                       className="rounded-xl bg-[#1677E8] text-white px-3.5 py-1.5 text-xs font-semibold"
                     >
-                      Complete
+                      {tr('Complete', 'முடிந்தது')}
                     </button>
                   </div>
                 )}
@@ -549,6 +601,7 @@ export function PharmacyPortalScreen({
   onUpdateRequestStatus: (id: string, status: string) => void;
   onBack: () => void;
 }) {
+  const { isTamil, tr } = useI18n();
   const myPharmacy = pharmaciesState.data.find((p) => p.ownerId === currentUserId);
   const [draft, setDraft] = useState<{
     name?: string;
@@ -566,16 +619,23 @@ export function PharmacyPortalScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Pharmacy Admin Portal"
-        subtitle="Operating hours, availability verification & Rx orders"
+        title={tr('Pharmacy Admin Portal', 'மருந்தக நிர்வாக போர்ட்டல்')}
+        subtitle={tr(
+          'Operating hours, availability verification & Rx orders',
+          'வேலை நேரம், இருப்பு சரிபார்ப்பு & Rx ஆர்டர்கள்'
+        )}
         onBack={onBack}
       />
       <div className="p-4 sm:p-6 space-y-5">
         <LifeCareCard>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-bold text-base">Pharmacy Profile</h2>
+            <h2 className="font-bold text-base">{tr('Pharmacy Profile', 'மருந்தக சுயவிவரம்')}</h2>
             <StatusBadge
-              text={myPharmacy?.verified ? 'Verified' : 'Pending Review'}
+              text={
+                myPharmacy?.verified
+                  ? tr('Verified', 'சரிபார்க்கப்பட்டது')
+                  : tr('Pending Review', 'சரிபார்ப்பு நிலுவையில்')
+              }
               tone={myPharmacy?.verified ? 'SUCCESS' : 'WARNING'}
               showVerifiedIcon={Boolean(myPharmacy?.verified)}
             />
@@ -585,35 +645,35 @@ export function PharmacyPortalScreen({
               type="text"
               value={name}
               onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-              placeholder="Pharmacy Name"
+              placeholder={tr('Pharmacy Name', 'மருந்தகப் பெயர்')}
               className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="text"
               value={location}
               onChange={(e) => setDraft((d) => ({ ...d, location: e.target.value }))}
-              placeholder="Location / Neighborhood"
+              placeholder={tr('Location / Neighborhood', 'இடம் / பகுதி')}
               className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="text"
               value={hours}
               onChange={(e) => setDraft((d) => ({ ...d, hours: e.target.value }))}
-              placeholder="Operating Hours"
+              placeholder={tr('Operating Hours', 'திறந்திருக்கும் நேரம்')}
               className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="tel"
               value={phone}
               onChange={(e) => setDraft((d) => ({ ...d, phone: e.target.value }))}
-              placeholder="Contact Phone"
+              placeholder={tr('Contact Phone', 'தொடர்பு தொலைபேசி')}
               className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
             <input
               type="text"
               value={catalog}
               onChange={(e) => setDraft((d) => ({ ...d, catalog: e.target.value }))}
-              placeholder="Available Medicine Categories"
+              placeholder={tr('Available Medicine Categories', 'கிடைக்கும் மருந்து வகைகள்')}
               className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
           </div>
@@ -634,24 +694,34 @@ export function PharmacyPortalScreen({
             }}
             className="w-full rounded-xl bg-[#1677E8] hover:bg-[#0E56B3] text-white py-2.5 text-sm font-semibold"
           >
-            {myPharmacy ? 'Update Pharmacy Profile' : 'Register Pharmacy'}
+            {myPharmacy
+              ? tr('Update Pharmacy Profile', 'மருந்தக சுயவிவரத்தைப் புதுப்பி')
+              : tr('Register Pharmacy', 'மருந்தகத்தைப் பதிவு செய்')}
           </button>
         </LifeCareCard>
 
         <div className="space-y-3">
-          <h2 className="text-lg font-bold">Incoming Patient Inquiries &amp; Orders</h2>
+          <h2 className="text-lg font-bold">
+            {tr('Incoming Patient Inquiries & Orders', 'வரும் நோயாளர் விசாரணைகள் & ஆர்டர்கள்')}
+          </h2>
           {pharmacyRequestsState.status === 'loading' ? (
-            <LoadingCard label="Loading pharmacy orders..." />
+            <LoadingCard label={tr('Loading pharmacy orders...', 'ஆர்டர்கள் ஏற்றப்படுகின்றன...')} />
           ) : pharmacyRequestsState.status === 'error' ? (
             <SafetyNoticeBanner
-              text={pharmacyRequestsState.error || 'Error loading pharmacy requests'}
+              text={
+                pharmacyRequestsState.error ||
+                tr('Error loading pharmacy requests', 'கோரிக்கைகளை ஏற்றுவதில் பிழை')
+              }
               isUrgent
             />
           ) : pharmacyRequestsState.data.length === 0 ? (
             <EmptyStateCard
               icon={Store}
-              title="No Incoming Orders Yet"
-              subtitle="Patient availability checks, prescription orders, and refill requests appear here."
+              title={tr('No Incoming Orders Yet', 'வரும் ஆர்டர்கள் எதுவும் இல்லை')}
+              subtitle={tr(
+                'Patient availability checks, prescription orders, and refill requests appear here.',
+                'நோயாளர்களின் மருந்து இருப்பு சரிபார்ப்புகள், ஆர்டர்கள் மற்றும் மறுநிரப்பல் கோரிக்கைகள் இங்கே தோன்றும்.'
+              )}
             />
           ) : (
             pharmacyRequestsState.data.map((req) => (
@@ -662,15 +732,15 @@ export function PharmacyPortalScreen({
                       {req.medicineQuery} &bull; {req.patientName}
                     </div>
                     <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                      Type: {req.requestType}
+                      {tr('Type:', 'வகை:')} {req.requestType}
                     </div>
                     {req.prescriptionNote && (
                       <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                        Note: {req.prescriptionNote}
+                        {tr('Note:', 'குறிப்பு:')} {req.prescriptionNote}
                       </div>
                     )}
                   </div>
-                  <StatusBadge text={req.status} tone="INFO" />
+                  <StatusBadge text={translateStatus(req.status, isTamil)} tone="INFO" />
                 </div>
                 {req.status !== 'FULFILLED' && req.status !== 'CANCELLED' && (
                   <div className="flex flex-wrap gap-2">
@@ -679,21 +749,21 @@ export function PharmacyPortalScreen({
                       onClick={() => onUpdateRequestStatus(req.id, 'AVAILABLE_VERIFIED')}
                       className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs font-semibold"
                     >
-                      In Stock
+                      {tr('In Stock', 'கையிருப்பில் உள்ளது')}
                     </button>
                     <button
                       type="button"
                       onClick={() => onUpdateRequestStatus(req.id, 'OUT_OF_STOCK')}
                       className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs font-semibold"
                     >
-                      Out of Stock
+                      {tr('Out of Stock', 'கையிருப்பு இல்லை')}
                     </button>
                     <button
                       type="button"
                       onClick={() => onUpdateRequestStatus(req.id, 'FULFILLED')}
                       className="rounded-xl bg-[#1677E8] text-white px-3 py-1.5 text-xs font-semibold"
                     >
-                      Fulfilled
+                      {tr('Fulfilled', 'நிறைவேற்றப்பட்டது')}
                     </button>
                   </div>
                 )}
@@ -733,21 +803,28 @@ export function AdminPortalScreen({
   onSeedDemo: () => void;
   onBack: () => void;
 }) {
+  const { isTamil, tr } = useI18n();
   const [activeTab, setActiveTab] = useState<'PROVIDERS' | 'USERS' | 'SOS'>('PROVIDERS');
 
   if (!isAdminUser) {
     return (
       <div>
         <LifeCareModuleTopBar
-          title="Super Admin Oversight"
-          subtitle="Verify doctors, hospitals, pharmacies & monitor SOS"
+          title={tr('Super Admin Oversight', 'சூப்பர் நிர்வாக மேற்பார்வை')}
+          subtitle={tr(
+            'Verify doctors, hospitals, pharmacies & monitor SOS',
+            'மருத்துவர்கள், மருத்துவமனைகள், மருந்தகங்களை சரிபார்க்க & SOS கண்காணிக்க'
+          )}
           onBack={onBack}
         />
         <div className="p-4 sm:p-6">
           <EmptyStateCard
             icon={ShieldCheck}
-            title="Super Admin Access Required"
-            subtitle="Only verified platform administrators can approve credentials or inspect platform-wide SOS monitoring."
+            title={tr('Super Admin Access Required', 'சூப்பர் நிர்வாகி அனுமதி தேவை')}
+            subtitle={tr(
+              'Only verified platform administrators can approve credentials or inspect platform-wide SOS monitoring.',
+              'சரிபார்க்கப்பட்ட நிர்வாகிகள் மட்டுமே தகுதிகளை அங்கீகரிக்கவோ SOS கண்காணிப்பைப் பார்க்கவோ முடியும்.'
+            )}
           />
         </div>
       </div>
@@ -763,16 +840,19 @@ export function AdminPortalScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Super Admin Oversight"
-        subtitle="Verify doctors, hospitals, pharmacies & monitor SOS"
+        title={tr('Super Admin Oversight', 'சூப்பர் நிர்வாக மேற்பார்வை')}
+        subtitle={tr(
+          'Verify doctors, hospitals, pharmacies & monitor SOS',
+          'மருத்துவர்கள், மருத்துவமனைகள், மருந்தகங்களை சரிபார்க்க & SOS கண்காணிக்க'
+        )}
         onBack={onBack}
       />
       <div className="p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap gap-2">
           {[
-            ['PROVIDERS', 'Providers'],
-            ['USERS', `Users (${users.length})`],
-            ['SOS', `SOS Monitor (${sosLogs.length})`],
+            ['PROVIDERS', tr('Providers', 'சேவையாளர்கள்')],
+            ['USERS', `${tr('Users', 'பயனர்கள்')} (${users.length})`],
+            ['SOS', `${tr('SOS Monitor', 'SOS கண்காணிப்பு')} (${sosLogs.length})`],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -795,13 +875,18 @@ export function AdminPortalScreen({
             onClick={onSeedDemo}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] py-2 text-xs font-semibold hover:border-[#1677E8]"
           >
-            [DEBUG] Seed Labeled [DEMO] Ecosystem Records
+            {tr(
+              '[DEBUG] Seed Labeled [DEMO] Ecosystem Records',
+              '[DEBUG] [DEMO] மாதிரித் தரவுகளைச் சேர்'
+            )}
           </button>
         )}
 
         {activeTab === 'PROVIDERS' && (
           <div className="space-y-4">
-            <h2 className="text-lg font-bold">Doctors ({doctors.length})</h2>
+            <h2 className="text-lg font-bold">
+              {tr('Doctors', 'மருத்துவர்கள்')} ({doctors.length})
+            </h2>
             {doctors.map((doc) => (
               <LifeCareCard key={doc.id}>
                 <div className="flex items-center justify-between gap-2">
@@ -816,13 +901,15 @@ export function AdminPortalScreen({
                     onClick={() => onVerifyDoctor(doc.id, !doc.verified)}
                     className="rounded-xl bg-[#1677E8] text-white px-3.5 py-1.5 text-xs font-semibold"
                   >
-                    {doc.verified ? 'Revoke' : 'Verify'}
+                    {doc.verified ? tr('Revoke', 'நீக்கு') : tr('Verify', 'சரிபார்')}
                   </button>
                 </div>
               </LifeCareCard>
             ))}
 
-            <h2 className="text-lg font-bold">Hospitals ({hospitals.length})</h2>
+            <h2 className="text-lg font-bold">
+              {tr('Hospitals', 'மருத்துவமனைகள்')} ({hospitals.length})
+            </h2>
             {hospitals.map((h) => (
               <LifeCareCard key={h.id}>
                 <div className="flex items-center justify-between gap-2">
@@ -835,13 +922,15 @@ export function AdminPortalScreen({
                     onClick={() => onVerifyHospital(h.id, !h.verified)}
                     className="rounded-xl bg-[#1677E8] text-white px-3.5 py-1.5 text-xs font-semibold"
                   >
-                    {h.verified ? 'Revoke' : 'Verify'}
+                    {h.verified ? tr('Revoke', 'நீக்கு') : tr('Verify', 'சரிபார்')}
                   </button>
                 </div>
               </LifeCareCard>
             ))}
 
-            <h2 className="text-lg font-bold">Pharmacies ({pharmacies.length})</h2>
+            <h2 className="text-lg font-bold">
+              {tr('Pharmacies', 'மருந்தகங்கள்')} ({pharmacies.length})
+            </h2>
             {pharmacies.map((p) => (
               <LifeCareCard key={p.id}>
                 <div className="flex items-center justify-between gap-2">
@@ -854,7 +943,7 @@ export function AdminPortalScreen({
                     onClick={() => onVerifyPharmacy(p.id, !p.verified)}
                     className="rounded-xl bg-[#1677E8] text-white px-3.5 py-1.5 text-xs font-semibold"
                   >
-                    {p.verified ? 'Revoke' : 'Verify'}
+                    {p.verified ? tr('Revoke', 'நீக்கு') : tr('Verify', 'சரிபார்')}
                   </button>
                 </div>
               </LifeCareCard>
@@ -873,7 +962,7 @@ export function AdminPortalScreen({
                       {u.email} &bull; {u.role}
                     </div>
                     <div className="mt-1">
-                      <StatusBadge text={u.verificationStatus} tone="INFO" />
+                      <StatusBadge text={translateStatus(u.verificationStatus, isTamil)} tone="INFO" />
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -882,14 +971,14 @@ export function AdminPortalScreen({
                       onClick={() => onVerifyUser(u.id, VerificationStatus.VERIFIED)}
                       className="rounded-xl bg-[#1677E8] text-white px-3 py-1.5 text-xs font-semibold"
                     >
-                      Verify
+                      {tr('Verify', 'சரிபார்')}
                     </button>
                     <button
                       type="button"
                       onClick={() => onVerifyUser(u.id, VerificationStatus.REJECTED)}
                       className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs font-semibold"
                     >
-                      Reject
+                      {tr('Reject', 'நிராகரி')}
                     </button>
                   </div>
                 </div>
@@ -906,11 +995,12 @@ export function AdminPortalScreen({
                   <div>
                     <div className="font-bold">{sos.userName}</div>
                     <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                      {sos.locationLabel} &bull; Blood: {sos.bloodGroup || 'N/A'}
+                      {sos.locationLabel} &bull; {tr('Blood:', 'ரத்த வகை:')}{' '}
+                      {sos.bloodGroup || 'N/A'}
                     </div>
                   </div>
                   <StatusBadge
-                    text={sos.status}
+                    text={translateStatus(sos.status, isTamil)}
                     tone={sos.status === 'ACTIVE' ? 'EMERGENCY' : 'SUCCESS'}
                   />
                 </div>

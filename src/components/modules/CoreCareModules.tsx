@@ -35,6 +35,13 @@ import {
   type MedicineItem,
   type MoodLog,
 } from '../../types/models';
+import { useI18n } from '../../LanguageContext';
+import {
+  CONSULTATION_MODE_TA,
+  DISCLAIMERS_TA,
+  HEALTH_METRIC_TA,
+  translateStatus,
+} from '../../i18n/taMeta';
 
 // ---------------------------------------------------------------------------
 // Module 1: Smart Medicine & Care Reminder
@@ -62,6 +69,7 @@ export function MedicineModuleScreen({
   onDeleteMedicine: (id: string) => Promise<void>;
   onBack: () => void;
 }) {
+  const { isTamil, tr } = useI18n();
   const [showAddModal, setShowAddModal] = useState(false);
   const [name, setName] = useState('');
   const [dosage, setDosage] = useState('');
@@ -83,18 +91,28 @@ export function MedicineModuleScreen({
 
   const handleEnableBrowserReminders = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
-      setNotifStatus('Browser notifications are not supported on this device.');
+      setNotifStatus(
+        tr(
+          'Browser notifications are not supported on this device.',
+          'இந்த சாதனத்தில் உலாவி அறிவிப்புகள் ஆதரிக்கப்படவில்லை.'
+        )
+      );
       return;
     }
     try {
       const perm = await Notification.requestPermission();
       setNotifStatus(
         perm === 'granted'
-          ? 'Browser medicine alerts enabled.'
-          : 'Notification permission was not granted.'
+          ? tr('Browser medicine alerts enabled.', 'உலாவி மருந்து எச்சரிக்கைகள் இயக்கப்பட்டன.')
+          : tr('Notification permission was not granted.', 'அறிவிப்பு அனுமதி வழங்கப்படவில்லை.')
       );
     } catch {
-      setNotifStatus('Unable to request notification permission in embedded frame.');
+      setNotifStatus(
+        tr(
+          'Unable to request notification permission in embedded frame.',
+          'உட்பொதிக்கப்பட்ட சாளரத்தில் அறிவிப்பு அனுமதி கோர முடியவில்லை.'
+        )
+      );
     }
   };
 
@@ -126,8 +144,11 @@ export function MedicineModuleScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Medicine & Reminders"
-        subtitle="Schedules, dose adherence & refill alerts"
+        title={tr('Medicine & Reminders', 'மருந்துகள் & நினைவூட்டல்கள்')}
+        subtitle={tr(
+          'Schedules, dose adherence & refill alerts',
+          'அட்டவணை, மருந்து அளவு & இருப்பு எச்சரிக்கைகள்'
+        )}
         onBack={onBack}
         actions={
           <button
@@ -136,7 +157,7 @@ export function MedicineModuleScreen({
             className="rounded-xl bg-[#1677E8] hover:bg-[#0E56B3] text-white px-3.5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
           >
             <Plus className="h-4 w-4" />
-            <span>Add</span>
+            <span>{tr('Add', 'சேர்')}</span>
           </button>
         }
       />
@@ -146,7 +167,7 @@ export function MedicineModuleScreen({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
-                Daily Adherence Snapshot
+                {tr('Daily Adherence Snapshot', 'தினசரி மருந்து பின்பற்றல்')}
               </div>
               <div className="text-2xl font-extrabold tabular-nums">
                 {adherencePercent}% ({takenCount}/{medicines.length})
@@ -158,7 +179,7 @@ export function MedicineModuleScreen({
               className="rounded-xl border border-[#1677E8]/40 bg-white dark:bg-[#131F33] px-3 py-2 text-xs font-semibold text-[#1677E8] dark:text-[#60A5FA] inline-flex items-center gap-1.5"
             >
               <BellRing className="h-4 w-4" />
-              <span>Enable Alerts</span>
+              <span>{tr('Enable Alerts', 'எச்சரிக்கையை இயக்கு')}</span>
             </button>
           </div>
           {notifStatus && (
@@ -168,27 +189,35 @@ export function MedicineModuleScreen({
 
         {lowStockMeds.length > 0 && (
           <SafetyNoticeBanner
-            text={`Low stock alert: ${lowStockMeds.map((m) => `${m.name} (${m.remainingQuantity} left)`).join(', ')}`}
+            text={`${tr('Low stock alert:', 'குறைந்த இருப்பு எச்சரிக்கை:')} ${lowStockMeds
+              .map((m) => `${m.name} (${m.remainingQuantity} ${tr('left', 'மீதம்')})`)
+              .join(', ')}`}
             isUrgent
           />
         )}
 
         {medicinesState.status === 'loading' ? (
-          <LoadingCard label="Loading medicines..." />
+          <LoadingCard label={tr('Loading medicines...', 'மருந்துகள் ஏற்றப்படுகின்றன...')} />
         ) : medicinesState.status === 'error' ? (
-          <SafetyNoticeBanner text={medicinesState.error || 'Error loading medicines'} isUrgent />
+          <SafetyNoticeBanner
+            text={medicinesState.error || tr('Error loading medicines', 'மருந்துகளை ஏற்றுவதில் பிழை')}
+            isUrgent
+          />
         ) : medicines.length === 0 ? (
           <EmptyStateCard
             icon={Pill}
-            title="No Medicines Added Yet"
-            subtitle="Add your prescriptions or daily supplements to log doses and track stock."
+            title={tr('No Medicines Added Yet', 'மருந்துகள் எதுவும் சேர்க்கப்படவில்லை')}
+            subtitle={tr(
+              'Add your prescriptions or daily supplements to log doses and track stock.',
+              'மருந்து அளவுகள் மற்றும் இருப்பைக் கண்காணிக்க உங்கள் மருந்துகளைச் சேர்க்கவும்.'
+            )}
             action={
               <button
                 type="button"
                 onClick={() => setShowAddModal(true)}
                 className="rounded-xl bg-[#1677E8] text-white px-4 py-2 text-sm font-semibold"
               >
-                Add First Medicine
+                {tr('Add First Medicine', 'முதல் மருந்தைச் சேர்')}
               </button>
             }
           />
@@ -211,21 +240,26 @@ export function MedicineModuleScreen({
                         {med.name} &bull; {med.dosage}
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                        {med.frequency} at {med.scheduleTime} &bull; Stock: {med.remainingQuantity}{' '}
-                        &bull; {med.durationDays}d plan
+                        {med.frequency} {tr('at', 'நேரம்')} {med.scheduleTime} &bull;{' '}
+                        {tr('Stock:', 'இருப்பு:')} {med.remainingQuantity} &bull;{' '}
+                        {med.durationDays}
+                        {tr('d plan', ' நாட்கள்')}
                       </div>
                       {med.notes && (
                         <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
-                          Note: {med.notes}
+                          {tr('Note:', 'குறிப்பு:')} {med.notes}
                         </p>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <StatusBadge text={med.lastStatus || 'PENDING'} tone={tone} />
+                      <StatusBadge
+                        text={translateStatus(med.lastStatus || 'PENDING', isTamil)}
+                        tone={tone}
+                      />
                       <button
                         type="button"
                         onClick={() => void onDeleteMedicine(med.id)}
-                        aria-label={`Delete ${med.name}`}
+                        aria-label={`${tr('Delete', 'நீக்கு')} ${med.name}`}
                         className="h-8 w-8 rounded-lg hover:bg-[#FEE2E2] dark:hover:bg-red-950/60 text-[#DC3545] flex items-center justify-center"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -238,23 +272,28 @@ export function MedicineModuleScreen({
                       onClick={() => void onMarkDose(med, 'TAKEN')}
                       className="rounded-xl bg-[#16A34A] hover:bg-emerald-700 text-white px-3.5 py-1.5 text-xs font-semibold"
                     >
-                      Mark Taken
+                      {tr('Mark Taken', 'எடுக்கப்பட்டது')}
                     </button>
                     <button
                       type="button"
                       onClick={() => void onMarkDose(med, 'SKIPPED')}
                       className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-1.5 text-xs font-semibold"
                     >
-                      Skipped
+                      {tr('Skipped', 'தவிர்க்கப்பட்டது')}
                     </button>
                     <button
                       type="button"
                       onClick={() => void onMarkDose(med, 'MISSED')}
                       className="rounded-xl border border-[#DC3545]/40 text-[#DC3545] px-3.5 py-1.5 text-xs font-semibold"
                     >
-                      Missed
+                      {tr('Missed', 'தவறவிட்டது')}
                     </button>
-                    {med.sharedWithCaregiver && <StatusBadge text="Caregiver Synced" tone="TEAL" />}
+                    {med.sharedWithCaregiver && (
+                      <StatusBadge
+                        text={tr('Caregiver Synced', 'பராமரிப்பாளருடன் இணைக்கப்பட்டது')}
+                        tone="TEAL"
+                      />
+                    )}
                   </div>
                 </LifeCareCard>
               );
@@ -263,13 +302,17 @@ export function MedicineModuleScreen({
         )}
       </div>
 
-      <Modal open={showAddModal} title="Add Medicine Schedule" onClose={() => setShowAddModal(false)}>
+      <Modal
+        open={showAddModal}
+        title={tr('Add Medicine Schedule', 'மருந்து அட்டவணையைச் சேர்')}
+        onClose={() => setShowAddModal(false)}
+      >
         <form onSubmit={handleSave} className="space-y-3 text-sm">
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Medicine Name (e.g., Metformin)"
+            placeholder={tr('Medicine Name (e.g., Metformin)', 'மருந்து பெயர் (எ.கா., Metformin)')}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -277,7 +320,7 @@ export function MedicineModuleScreen({
             type="text"
             value={dosage}
             onChange={(e) => setDosage(e.target.value)}
-            placeholder="Dosage (e.g., 500mg)"
+            placeholder={tr('Dosage (e.g., 500mg)', 'அளவு (எ.கா., 500mg)')}
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
@@ -287,21 +330,21 @@ export function MedicineModuleScreen({
               onChange={(e) => setFrequency(e.target.value)}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             >
-              <option value="DAILY">Daily</option>
-              <option value="WEEKLY">Weekly</option>
-              <option value="CUSTOM">Custom</option>
+              <option value="DAILY">{tr('Daily', 'தினசரி')}</option>
+              <option value="WEEKLY">{tr('Weekly', 'வாராந்திரம்')}</option>
+              <option value="CUSTOM">{tr('Custom', 'தனிப்பயன்')}</option>
             </select>
             <input
               type="text"
               value={scheduleTime}
               onChange={(e) => setScheduleTime(e.target.value)}
-              placeholder="Time (e.g., 08:00 AM)"
+              placeholder={tr('Time (e.g., 08:00 AM)', 'நேரம் (எ.கா., 08:00 AM)')}
               className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="block text-[11px] font-semibold mb-1">Days</label>
+              <label className="block text-[11px] font-semibold mb-1">{tr('Days', 'நாட்கள்')}</label>
               <input
                 type="number"
                 value={durationDays}
@@ -310,7 +353,7 @@ export function MedicineModuleScreen({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold mb-1">Stock</label>
+              <label className="block text-[11px] font-semibold mb-1">{tr('Stock', 'இருப்பு')}</label>
               <input
                 type="number"
                 value={remainingQuantity}
@@ -319,7 +362,9 @@ export function MedicineModuleScreen({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold mb-1">Low Alert</label>
+              <label className="block text-[11px] font-semibold mb-1">
+                {tr('Low Alert', 'குறைந்த எச்சரிக்கை')}
+              </label>
               <input
                 type="number"
                 value={lowStockThreshold}
@@ -332,11 +377,19 @@ export function MedicineModuleScreen({
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Instructions (e.g., After breakfast)"
+            placeholder={tr(
+              'Instructions (e.g., After breakfast)',
+              'குறிப்புகள் (எ.கா., காலை உணவுக்குப் பிறகு)'
+            )}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
           <label className="flex items-center justify-between cursor-pointer">
-            <span>Share adherence with family caregiver</span>
+            <span>
+              {tr(
+                'Share adherence with family caregiver',
+                'குடும்ப பராமரிப்பாளருடன் தகவலைப் பகிரவும்'
+              )}
+            </span>
             <input
               type="checkbox"
               checked={sharedWithCaregiver}
@@ -350,14 +403,14 @@ export function MedicineModuleScreen({
               onClick={() => setShowAddModal(false)}
               className="px-4 py-2 font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="rounded-xl bg-[#1677E8] text-white px-4 py-2 font-semibold"
             >
-              {submitting ? 'Saving...' : 'Save Medicine'}
+              {submitting ? tr('Saving...', 'சேமிக்கிறது...') : tr('Save Medicine', 'மருந்தைச் சேமி')}
             </button>
           </div>
         </form>
@@ -401,6 +454,8 @@ export function AppointmentsModuleScreen({
   onToggleLowBandwidth: (val: boolean) => void;
   onBack: () => void;
 }) {
+  const { isTamil: ctxTamil, tr } = useI18n();
+  const isTamil = ctxTamil || preferredLanguage === 'ta';
   const [search, setSearch] = useState('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [teleOnly, setTeleOnly] = useState(isRuralConnectMode);
@@ -424,18 +479,24 @@ export function AppointmentsModuleScreen({
     });
   }, [doctorsState.data, search, verifiedOnly, teleOnly]);
 
-  const isTamil = preferredLanguage === 'ta';
-
   return (
     <div>
       <LifeCareModuleTopBar
-        title={isRuralConnectMode ? 'Rural Telecare Connect' : 'Doctors & Appointments'}
+        title={
+          isRuralConnectMode
+            ? tr('Rural Telecare Connect', 'கிராமப்புற தொலை மருத்துவம்')
+            : tr('Doctors & Appointments', 'மருத்துவர்கள் & சந்திப்புகள்')
+        }
         subtitle={
           isRuralConnectMode
-            ? isTamil
-              ? 'கிராமப்புற மருத்துவ ஆலோசனை & குறைந்த இணைய பயன்முறை'
-              : 'Multilingual & low-bandwidth audio/text tele-consults'
-            : 'Find doctors, book slots & view Rx notes'
+            ? tr(
+                'Multilingual & low-bandwidth audio/text tele-consults',
+                'கிராமப்புற மருத்துவ ஆலோசனை & குறைந்த இணைய பயன்முறை'
+              )
+            : tr(
+                'Find doctors, book slots & view Rx notes',
+                'மருத்துவர்களைத் தேட, நேரம் முன்பதிவு செய்ய & Rx குறிப்புகளைப் பார்க்க'
+              )
         }
         onBack={onBack}
       />
@@ -446,10 +507,13 @@ export function AppointmentsModuleScreen({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="font-bold text-sm">
-                  {isTamil ? 'தமிழ் / English மொழி & குறைந்த டேட்டா' : 'Regional Language & Bandwidth'}
+                  {tr('Regional Language & Bandwidth', 'தமிழ் / English மொழி & குறைந்த டேட்டா')}
                 </div>
                 <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                  Switch audio/text consultation defaults for 2G/3G networks
+                  {tr(
+                    'Switch audio/text consultation defaults for 2G/3G networks',
+                    '2G/3G இணைப்புகளுக்கு ஆடியோ/உரை ஆலோசனை முறையை மாற்றவும்'
+                  )}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -469,7 +533,9 @@ export function AppointmentsModuleScreen({
                       : 'border-[#CBD5E1] dark:border-[#334155]'
                   }`}
                 >
-                  {lowBandwidthMode ? 'Low-Bandwidth ON' : 'Enable Low-Bandwidth'}
+                  {lowBandwidthMode
+                    ? tr('Low-Bandwidth ON', 'குறைந்த டேட்டா: இயக்கம்')
+                    : tr('Enable Low-Bandwidth', 'குறைந்த டேட்டாவை இயக்கு')}
                 </button>
               </div>
             </div>
@@ -478,15 +544,18 @@ export function AppointmentsModuleScreen({
 
         {/* My Appointments */}
         <div className="space-y-2.5">
-          <h2 className="text-lg font-bold">
-            {isTamil && isRuralConnectMode ? 'என் சந்திப்புகள்' : 'Your Consultations'}
-          </h2>
+          <h2 className="text-lg font-bold">{tr('Your Consultations', 'என் சந்திப்புகள்')}</h2>
           {appointmentsState.status === 'loading' ? (
-            <LoadingCard label="Loading your consultations..." />
+            <LoadingCard
+              label={tr('Loading your consultations...', 'உங்கள் சந்திப்புகள் ஏற்றப்படுகின்றன...')}
+            />
           ) : appointmentsState.data.length === 0 ? (
             <LifeCareCard>
               <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#94A3B8]">
-                No consultations booked yet. Select a doctor below to reserve a slot.
+                {tr(
+                  'No consultations booked yet. Select a doctor below to reserve a slot.',
+                  'இதுவரை சந்திப்புகள் முன்பதிவு செய்யப்படவில்லை. கீழே உள்ள மருத்துவரைத் தேர்ந்தெடுக்கவும்.'
+                )}
               </p>
             </LifeCareCard>
           ) : (
@@ -497,12 +566,14 @@ export function AppointmentsModuleScreen({
                     <div className="font-bold">{appt.doctorName}</div>
                     <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                       {appt.specialty} &bull; {appt.slotLabel} &bull;{' '}
-                      {CONSULTATION_MODE_META[appt.consultationMode as ConsultationMode] ||
+                      {(isTamil
+                        ? CONSULTATION_MODE_TA[appt.consultationMode as ConsultationMode]
+                        : CONSULTATION_MODE_META[appt.consultationMode as ConsultationMode]) ||
                         appt.consultationMode}
                     </div>
                   </div>
                   <StatusBadge
-                    text={appt.status}
+                    text={translateStatus(appt.status, isTamil)}
                     tone={
                       appt.status === 'CONFIRMED' || appt.status === 'COMPLETED'
                         ? 'SUCCESS'
@@ -513,7 +584,9 @@ export function AppointmentsModuleScreen({
                   />
                 </div>
                 {appt.prescriptionNotes && (
-                  <SafetyNoticeBanner text={`Digital Rx: ${appt.prescriptionNotes}`} />
+                  <SafetyNoticeBanner
+                    text={`${tr('Digital Rx:', 'டிஜிட்டல் மருந்துச்சீட்டு:')} ${appt.prescriptionNotes}`}
+                  />
                 )}
                 {appt.status !== 'CANCELLED' && appt.status !== 'COMPLETED' && (
                   <div className="flex flex-wrap gap-2">
@@ -529,7 +602,7 @@ export function AppointmentsModuleScreen({
                       }
                       className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs font-semibold"
                     >
-                      Reschedule Next Day
+                      {tr('Reschedule Next Day', 'அடுத்த நாளுக்கு மாற்று')}
                     </button>
                     <button
                       type="button"
@@ -543,7 +616,7 @@ export function AppointmentsModuleScreen({
                       }
                       className="rounded-xl border border-[#DC3545]/40 text-[#DC3545] px-3 py-1.5 text-xs font-semibold"
                     >
-                      Cancel Visit
+                      {tr('Cancel Visit', 'ரத்து செய்')}
                     </button>
                   </div>
                 )}
@@ -554,16 +627,17 @@ export function AppointmentsModuleScreen({
 
         {/* Search & Filters */}
         <div className="space-y-2.5 pt-2">
-          <h2 className="text-lg font-bold">
-            {isTamil && isRuralConnectMode ? 'மருத்துவர் பட்டியல்' : 'Doctor Directory'}
-          </h2>
+          <h2 className="text-lg font-bold">{tr('Doctor Directory', 'மருத்துவர் பட்டியல்')}</h2>
           <div className="relative">
             <Search className="h-4 w-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search specialty, doctor name, or location..."
+              placeholder={tr(
+                'Search specialty, doctor name, or location...',
+                'மருத்துவத் துறை, மருத்துவர் பெயர் அல்லது இடத்தைத் தேடுங்கள்...'
+              )}
               className="w-full rounded-xl bg-white dark:bg-[#131F33] border border-[#CBD5E1] dark:border-[#334155] pl-10 pr-4 py-2.5 text-sm"
             />
           </div>
@@ -577,7 +651,7 @@ export function AppointmentsModuleScreen({
                   : 'border-[#CBD5E1] dark:border-[#334155]'
               }`}
             >
-              Verified Only
+              {tr('Verified Only', 'சரிபார்க்கப்பட்டவர்கள் மட்டும்')}
             </button>
             <button
               type="button"
@@ -588,18 +662,21 @@ export function AppointmentsModuleScreen({
                   : 'border-[#CBD5E1] dark:border-[#334155]'
               }`}
             >
-              Telemedicine Ready
+              {tr('Telemedicine Ready', 'தொலை மருத்துவம் தயார்')}
             </button>
           </div>
         </div>
 
         {doctorsState.status === 'loading' ? (
-          <LoadingCard label="Loading doctors..." />
+          <LoadingCard label={tr('Loading doctors...', 'மருத்துவர்கள் ஏற்றப்படுகின்றனர்...')} />
         ) : filteredDoctors.length === 0 ? (
           <EmptyStateCard
             icon={Calendar}
-            title="No Matching Doctors Found"
-            subtitle="Doctors can register via the Doctor Portal, or use the Dev Demo Seeder in Profile."
+            title={tr('No Matching Doctors Found', 'பொருத்தமான மருத்துவர்கள் இல்லை')}
+            subtitle={tr(
+              'Doctors can register via the Doctor Portal, or use the Dev Demo Seeder in Profile.',
+              'மருத்துவர்கள் மருத்துவர் போர்ட்டல் வழியாகப் பதிவு செய்யலாம் அல்லது சுயவிவரத்தில் டெமோ தரவைப் பயன்படுத்தலாம்.'
+            )}
           />
         ) : (
           <div className="space-y-3">
@@ -609,33 +686,38 @@ export function AppointmentsModuleScreen({
                   <div>
                     <div className="font-bold text-base">{doc.name}</div>
                     <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                      {doc.specialty} &bull; {doc.qualification} ({doc.experienceYears} yrs)
+                      {doc.specialty} &bull; {doc.qualification} ({doc.experienceYears}{' '}
+                      {tr('yrs', 'ஆண்டுகள்')})
                     </div>
                     <div className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
-                      {doc.location} &bull; Languages: {doc.languagesCsv || 'English'}
+                      {doc.location} &bull; {tr('Languages:', 'மொழிகள்:')}{' '}
+                      {doc.languagesCsv || 'English'}
                     </div>
                   </div>
                   <StatusBadge
-                    text={doc.verified ? 'Verified' : 'Pending Verification'}
+                    text={
+                      doc.verified
+                        ? tr('Verified', 'சரிபார்க்கப்பட்டது')
+                        : tr('Pending Verification', 'சரிபார்ப்பு நிலுவையில்')
+                    }
                     tone={doc.verified ? 'SUCCESS' : 'WARNING'}
                     showVerifiedIcon={doc.verified}
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <div className="text-sm font-bold text-[#1677E8] dark:text-[#60A5FA] tabular-nums">
-                    ₹{Math.round(doc.consultationFee)} Consult Fee
+                    ₹{Math.round(doc.consultationFee)} {tr('Consult Fee', 'ஆலோசனைக் கட்டணம்')}
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      const firstSlot =
-                        doc.slotsCsv.split(',')[0]?.trim() || '10:00 AM';
+                      const firstSlot = doc.slotsCsv.split(',')[0]?.trim() || '10:00 AM';
                       setSelectedSlot(firstSlot);
                       setBookingDoctor(doc);
                     }}
                     className="rounded-xl bg-[#1677E8] hover:bg-[#0E56B3] text-white px-4 py-2 text-xs font-semibold"
                   >
-                    Book Slot
+                    {tr('Book Slot', 'முன்பதிவு செய்')}
                   </button>
                 </div>
               </LifeCareCard>
@@ -646,13 +728,15 @@ export function AppointmentsModuleScreen({
 
       <Modal
         open={Boolean(bookingDoctor)}
-        title={`Book with ${bookingDoctor?.name || ''}`}
+        title={`${tr('Book with', 'முன்பதிவு:')} ${bookingDoctor?.name || ''}`}
         onClose={() => setBookingDoctor(null)}
       >
         {bookingDoctor && (
           <div className="space-y-4 text-sm">
             <div>
-              <div className="text-xs font-semibold mb-1.5">Consultation Mode</div>
+              <div className="text-xs font-semibold mb-1.5">
+                {tr('Consultation Mode', 'ஆலோசனை முறை')}
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 {Object.values(ConsultationMode).map((mode) => (
                   <button
@@ -665,14 +749,16 @@ export function AppointmentsModuleScreen({
                         : 'border-[#CBD5E1] dark:border-[#334155]'
                     }`}
                   >
-                    {CONSULTATION_MODE_META[mode]}
+                    {isTamil ? CONSULTATION_MODE_TA[mode] : CONSULTATION_MODE_META[mode]}
                   </button>
                 ))}
               </div>
             </div>
 
             <div>
-              <div className="text-xs font-semibold mb-1.5">Available Slots</div>
+              <div className="text-xs font-semibold mb-1.5">
+                {tr('Available Slots', 'கிடைக்கும் நேரங்கள்')}
+              </div>
               <div className="flex flex-wrap gap-2">
                 {(bookingDoctor.slotsCsv || '10:00 AM,02:30 PM,05:00 PM')
                   .split(',')
@@ -701,7 +787,7 @@ export function AppointmentsModuleScreen({
                 onClick={() => setBookingDoctor(null)}
                 className="px-4 py-2 font-semibold"
               >
-                Cancel
+                {tr('Cancel', 'ரத்து')}
               </button>
               <button
                 type="button"
@@ -711,7 +797,7 @@ export function AppointmentsModuleScreen({
                 }}
                 className="rounded-xl bg-[#1677E8] text-white px-4 py-2 font-semibold"
               >
-                Confirm Booking
+                {tr('Confirm Booking', 'முன்பதிவை உறுதி செய்')}
               </button>
             </div>
           </div>
@@ -739,6 +825,7 @@ export function HealthTrackerModuleScreen({
   }) => Promise<void>;
   onBack: () => void;
 }) {
+  const { isTamil, tr } = useI18n();
   const [selectedMetric, setSelectedMetric] = useState<HealthMetricType>(
     HealthMetricType.BLOOD_PRESSURE
   );
@@ -756,17 +843,22 @@ export function HealthTrackerModuleScreen({
   const bmi = hMeters > 0.4 && wNum > 10 ? wNum / (hMeters * hMeters) : 0;
   const bmiCategory =
     bmi === 0
-      ? 'Enter valid height & weight'
+      ? tr('Enter valid height & weight', 'சரியான உயரம் & எடையை உள்ளிடவும்')
       : bmi < 18.5
-        ? 'Underweight'
+        ? tr('Underweight', 'குறைந்த எடை')
         : bmi < 25
-          ? 'Normal range'
+          ? tr('Normal range', 'சாதாரண அளவு')
           : bmi < 30
-            ? 'Overweight'
-            : 'Obese range';
+            ? tr('Overweight', 'அதிக எடை')
+            : tr('Obese range', 'உடல் பருமன்');
 
   const filteredReadings = readingsState.data.filter((r) => r.metricType === selectedMetric);
   const chartValues = filteredReadings.slice(0, 12).map((r) => r.valuePrimary);
+
+  const metricLabel = (m: HealthMetricType) =>
+    isTamil ? HEALTH_METRIC_TA[m].label : HEALTH_METRIC_META[m].label;
+  const metricHint = (m: HealthMetricType) =>
+    isTamil ? HEALTH_METRIC_TA[m].normalHint : HEALTH_METRIC_META[m].normalHint;
 
   const exportCsvSummary = () => {
     const header = 'Metric,Primary,Secondary,Unit,Notes\n';
@@ -788,8 +880,11 @@ export function HealthTrackerModuleScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Health Vitals & BMI"
-        subtitle="Trends, reference cues & printable summary"
+        title={tr('Health Vitals & BMI', 'உடல் அளவுகள் & BMI')}
+        subtitle={tr(
+          'Trends, reference cues & printable summary',
+          'போக்குகள், குறிப்பு அளவுகள் & அச்சிடக்கூடிய சுருக்கம்'
+        )}
         onBack={onBack}
         actions={
           <button
@@ -798,13 +893,13 @@ export function HealthTrackerModuleScreen({
             className="rounded-xl bg-[#1677E8] hover:bg-[#0E56B3] text-white px-3.5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1"
           >
             <Plus className="h-4 w-4" />
-            <span>Log</span>
+            <span>{tr('Log', 'பதிவு')}</span>
           </button>
         }
       />
 
       <div className="p-4 sm:p-6 space-y-4">
-        <SafetyNoticeBanner text={DISCLAIMERS.VITALS} />
+        <SafetyNoticeBanner text={isTamil ? DISCLAIMERS_TA.VITALS : DISCLAIMERS.VITALS} />
 
         <div className="flex flex-wrap gap-2">
           {Object.values(HealthMetricType).map((metric) => (
@@ -818,7 +913,7 @@ export function HealthTrackerModuleScreen({
                   : 'border-[#CBD5E1] dark:border-[#334155]'
               }`}
             >
-              {HEALTH_METRIC_META[metric].label}
+              {metricLabel(metric)}
             </button>
           ))}
         </div>
@@ -826,9 +921,11 @@ export function HealthTrackerModuleScreen({
         <LifeCareCard>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="font-bold">{HEALTH_METRIC_META[selectedMetric].label} Trend</div>
+              <div className="font-bold">
+                {metricLabel(selectedMetric)} {tr('Trend', 'போக்கு')}
+              </div>
               <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                {HEALTH_METRIC_META[selectedMetric].normalHint}
+                {metricHint(selectedMetric)}
               </div>
             </div>
             <div className="flex gap-2 no-print">
@@ -846,7 +943,7 @@ export function HealthTrackerModuleScreen({
                 className="rounded-xl border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1"
               >
                 <Printer className="h-3.5 w-3.5" />
-                <span>Print PDF</span>
+                <span>{tr('Print PDF', 'PDF அச்சிடு')}</span>
               </button>
             </div>
           </div>
@@ -854,17 +951,22 @@ export function HealthTrackerModuleScreen({
             <VitalTrendChart values={chartValues} color="#1677E8" />
           ) : (
             <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-              Log your first {HEALTH_METRIC_META[selectedMetric].label} reading to visualize trends.
+              {tr(
+                `Log your first ${HEALTH_METRIC_META[selectedMetric].label} reading to visualize trends.`,
+                `வரைபடத்தைப் பார்க்க உங்கள் முதல் ${HEALTH_METRIC_TA[selectedMetric].label} அளவீட்டைப் பதிவு செய்யவும்.`
+              )}
             </p>
           )}
         </LifeCareCard>
 
         {/* Interactive BMI Calculator */}
         <LifeCareCard>
-          <h2 className="font-bold text-base">Quick BMI Calculator</h2>
+          <h2 className="font-bold text-base">{tr('Quick BMI Calculator', 'விரைவு BMI கணிப்பான்')}</h2>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <label className="block text-xs font-semibold mb-1">Height (cm)</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('Height (cm)', 'உயரம் (செ.மீ)')}
+              </label>
               <input
                 type="number"
                 value={heightCm}
@@ -873,7 +975,9 @@ export function HealthTrackerModuleScreen({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Weight (kg)</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('Weight (kg)', 'எடை (கி.கி)')}
+              </label>
               <input
                 type="number"
                 value={weightKg}
@@ -892,12 +996,18 @@ export function HealthTrackerModuleScreen({
 
         {/* Recent Readings */}
         {readingsState.status === 'loading' ? (
-          <LoadingCard label="Loading vital readings..." />
+          <LoadingCard label={tr('Loading vital readings...', 'அளவீடுகள் ஏற்றப்படுகின்றன...')} />
         ) : filteredReadings.length === 0 ? (
           <EmptyStateCard
             icon={HeartPulse}
-            title={`No ${HEALTH_METRIC_META[selectedMetric].label} Logs`}
-            subtitle="Tap Log above to store a reading and track progress over time."
+            title={tr(
+              `No ${HEALTH_METRIC_META[selectedMetric].label} Logs`,
+              `${HEALTH_METRIC_TA[selectedMetric].label} பதிவுகள் இல்லை`
+            )}
+            subtitle={tr(
+              'Tap Log above to store a reading and track progress over time.',
+              'அளவீட்டைச் சேமித்து முன்னேற்றத்தைக் கண்காணிக்க மேலே உள்ள பதிவு பொத்தானைத் தட்டவும்.'
+            )}
           />
         ) : (
           <div className="space-y-2.5">
@@ -914,7 +1024,7 @@ export function HealthTrackerModuleScreen({
                       <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">{r.notes}</div>
                     )}
                   </div>
-                  <StatusBadge text={HEALTH_METRIC_META[selectedMetric].label} tone="TEAL" />
+                  <StatusBadge text={metricLabel(selectedMetric)} tone="TEAL" />
                 </div>
               </LifeCareCard>
             ))}
@@ -924,7 +1034,7 @@ export function HealthTrackerModuleScreen({
 
       <Modal
         open={showLogModal}
-        title={`Log ${HEALTH_METRIC_META[selectedMetric].label}`}
+        title={`${tr('Log', 'பதிவு:')} ${metricLabel(selectedMetric)}`}
         onClose={() => setShowLogModal(false)}
       >
         <form
@@ -957,8 +1067,8 @@ export function HealthTrackerModuleScreen({
             onChange={(e) => setPrimaryVal(e.target.value)}
             placeholder={
               selectedMetric === HealthMetricType.BLOOD_PRESSURE
-                ? 'Systolic (mmHg)'
-                : `Value (${HEALTH_METRIC_META[selectedMetric].unit})`
+                ? tr('Systolic (mmHg)', 'சிஸ்டாலிக் (mmHg)')
+                : `${tr('Value', 'மதிப்பு')} (${HEALTH_METRIC_META[selectedMetric].unit})`
             }
             required
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
@@ -969,7 +1079,7 @@ export function HealthTrackerModuleScreen({
               step="0.1"
               value={secondaryVal}
               onChange={(e) => setSecondaryVal(e.target.value)}
-              placeholder="Diastolic (mmHg)"
+              placeholder={tr('Diastolic (mmHg)', 'டயஸ்டாலிக் (mmHg)')}
               className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
             />
           )}
@@ -977,7 +1087,7 @@ export function HealthTrackerModuleScreen({
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Context (e.g., Fasting, Post-walk)"
+            placeholder={tr('Context (e.g., Fasting, Post-walk)', 'சூழல் (எ.கா., வெறும் வயிறு)')}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] px-3 py-2"
           />
           <div className="flex justify-end gap-2">
@@ -986,13 +1096,13 @@ export function HealthTrackerModuleScreen({
               onClick={() => setShowLogModal(false)}
               className="px-4 py-2 font-semibold"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-[#1677E8] text-white px-4 py-2 font-semibold"
             >
-              Save Reading
+              {tr('Save Reading', 'அளவீட்டைச் சேமி')}
             </button>
           </div>
         </form>
@@ -1024,6 +1134,7 @@ export function MentalHealthModuleScreen({
   onOpenSos: () => void;
   onBack: () => void;
 }) {
+  const { tr } = useI18n();
   const [breathingActive, setBreathingActive] = useState(false);
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [breathingCompleted, setBreathingCompleted] = useState(false);
@@ -1032,13 +1143,18 @@ export function MentalHealthModuleScreen({
   const [stressLevel, setStressLevel] = useState(4);
   const [journalEntry, setJournalEntry] = useState('');
 
-  const phases = ['Inhale Slowly (4s)', 'Hold Gently (4s)', 'Exhale Calmly (4s)', 'Rest (4s)'];
+  const phases = [
+    tr('Inhale Slowly (4s)', 'மெதுவாக மூச்சிழுக்கவும் (4வி)'),
+    tr('Hold Gently (4s)', 'மென்மையாகப் பிடிக்கவும் (4வி)'),
+    tr('Exhale Calmly (4s)', 'அமைதியாக மூச்சுவிடவும் (4வி)'),
+    tr('Rest (4s)', 'ஓய்வு (4வி)'),
+  ];
   const moodLabels: Record<number, string> = {
-    1: 'Overwhelmed',
-    2: 'Low',
-    3: 'Neutral',
-    4: 'Calm',
-    5: 'Energized',
+    1: tr('Overwhelmed', 'மிகுந்த சோர்வு'),
+    2: tr('Low', 'குறைவு'),
+    3: tr('Neutral', 'சாதாரணம்'),
+    4: tr('Calm', 'அமைதி'),
+    5: tr('Energized', 'உற்சாகம்'),
   };
 
   useEffect(() => {
@@ -1058,31 +1174,41 @@ export function MentalHealthModuleScreen({
   return (
     <div>
       <LifeCareModuleTopBar
-        title="Mind Care & Stress Relief"
-        subtitle="Box breathing, private mood journal & support"
+        title={tr('Mind Care & Stress Relief', 'மன நலம் & மன அழுத்த நிவாரணம்')}
+        subtitle={tr(
+          'Box breathing, private mood journal & support',
+          'மூச்சுப் பயிற்சி, தனிப்பட்ட மனநிலை குறிப்பு & உதவி'
+        )}
         onBack={onBack}
       />
 
       <div className="p-4 sm:p-6 space-y-4">
-        <SafetyNoticeBanner text="Your journal entries are private to your account. If you feel unsafe or in crisis, call local crisis helplines immediately." />
+        <SafetyNoticeBanner
+          text={tr(
+            'Your journal entries are private to your account. If you feel unsafe or in crisis, call local crisis helplines immediately.',
+            'உங்கள் குறிப்புகள் உங்கள் கணக்கில் மட்டுமே தனிப்பட்டதாக இருக்கும். நெருக்கடி நிலையில் உடனடியாக உதவி எண்ணை அழைக்கவும்.'
+          )}
+        />
 
         {/* Guided Box Breathing */}
         <LifeCareCard className="overflow-hidden">
           {!lowBandwidthMode && (
             <img
               src="/images/img_wellness_mind.jpg"
-              alt="Calm breathing exercise"
+              alt={tr('Calm breathing exercise', 'அமைதியான மூச்சுப் பயிற்சி')}
               className="w-full h-32 object-cover rounded-xl"
             />
           )}
           <div className="flex flex-col items-center text-center space-y-3 py-2">
-            <h2 className="font-bold text-base">4-4-4-4 Box Breathing Exercise</h2>
+            <h2 className="font-bold text-base">
+              {tr('4-4-4-4 Box Breathing Exercise', '4-4-4-4 பெட்டி மூச்சுப் பயிற்சி')}
+            </h2>
             <div
               className={`h-28 w-28 rounded-full bg-[#14B8A6]/15 border-2 border-[#14B8A6] flex items-center justify-center text-xs font-bold text-[#08423C] dark:text-[#2DD4BF] px-3 ${
                 breathingActive ? 'animate-breathe' : ''
               }`}
             >
-              {breathingActive ? phases[phaseIdx] : 'Tap Start'}
+              {breathingActive ? phases[phaseIdx] : tr('Tap Start', 'தொடங்க தட்டவும்')}
             </div>
             <div className="flex gap-2">
               <button
@@ -1093,9 +1219,13 @@ export function MentalHealthModuleScreen({
                 }}
                 className="rounded-xl bg-[#14B8A6] hover:bg-teal-700 text-white px-5 py-2 text-xs font-semibold"
               >
-                {breathingActive ? 'Pause Session' : 'Start 4-4-4-4 Session'}
+                {breathingActive
+                  ? tr('Pause Session', 'நிறுத்து')
+                  : tr('Start 4-4-4-4 Session', '4-4-4-4 பயிற்சியைத் தொடங்கு')}
               </button>
-              {breathingCompleted && <StatusBadge text="Session Completed" tone="SUCCESS" />}
+              {breathingCompleted && (
+                <StatusBadge text={tr('Session Completed', 'பயிற்சி முடிந்தது')} tone="SUCCESS" />
+              )}
             </div>
           </div>
         </LifeCareCard>
@@ -1104,9 +1234,14 @@ export function MentalHealthModuleScreen({
         <LifeCareCard className="border-[#DC3545]/30 bg-[#FEE2E2]/45 dark:bg-red-950/35">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="font-bold text-sm">24x7 Mental Health Support</div>
+              <div className="font-bold text-sm">
+                {tr('24x7 Mental Health Support', '24x7 மனநல உதவி')}
+              </div>
               <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                Tele-MANAS Helpline: 14416 &bull; Emergency SOS available anytime
+                {tr(
+                  'Tele-MANAS Helpline: 14416 • Emergency SOS available anytime',
+                  'Tele-MANAS உதவி எண்: 14416 • அவசர SOS எப்போதும் தயார்'
+                )}
               </div>
             </div>
             <div className="flex gap-2">
@@ -1115,14 +1250,14 @@ export function MentalHealthModuleScreen({
                 className="rounded-xl bg-white dark:bg-[#131F33] border border-[#CBD5E1] dark:border-[#334155] px-3 py-2 text-xs font-semibold inline-flex items-center gap-1"
               >
                 <PhoneCall className="h-3.5 w-3.5" />
-                <span>Call 14416</span>
+                <span>{tr('Call 14416', '14416 அழை')}</span>
               </a>
               <button
                 type="button"
                 onClick={onOpenSos}
                 className="rounded-xl bg-[#DC3545] text-white px-3 py-2 text-xs font-semibold"
               >
-                Open SOS
+                {tr('Open SOS', 'SOS திற')}
               </button>
             </div>
           </div>
@@ -1130,7 +1265,9 @@ export function MentalHealthModuleScreen({
 
         {/* Mood Logger */}
         <LifeCareCard>
-          <h2 className="font-bold text-base">Daily Mood &amp; Stress Check-In</h2>
+          <h2 className="font-bold text-base">
+            {tr('Daily Mood & Stress Check-In', 'தினசரி மனநிலை & அழுத்தப் பதிவு')}
+          </h2>
           <div className="flex flex-wrap gap-2">
             {[1, 2, 3, 4, 5].map((score) => (
               <button
@@ -1150,7 +1287,9 @@ export function MentalHealthModuleScreen({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <label className="space-y-1">
-              <span className="font-semibold">Sleep Hours: {sleepHours} hrs</span>
+              <span className="font-semibold">
+                {tr('Sleep Hours:', 'தூக்க நேரம்:')} {sleepHours} {tr('hrs', 'மணி')}
+              </span>
               <input
                 type="range"
                 min={0}
@@ -1162,7 +1301,9 @@ export function MentalHealthModuleScreen({
               />
             </label>
             <label className="space-y-1">
-              <span className="font-semibold">Stress Level: {stressLevel}/10</span>
+              <span className="font-semibold">
+                {tr('Stress Level:', 'மன அழுத்த அளவு:')} {stressLevel}/10
+              </span>
               <input
                 type="range"
                 min={1}
@@ -1178,7 +1319,10 @@ export function MentalHealthModuleScreen({
             rows={3}
             value={journalEntry}
             onChange={(e) => setJournalEntry(e.target.value)}
-            placeholder="Private reflection or gratitude note..."
+            placeholder={tr(
+              'Private reflection or gratitude note...',
+              'தனிப்பட்ட எண்ணங்கள் அல்லது நன்றி குறிப்பு...'
+            )}
             className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#F5F8FC] dark:bg-[#0B1320] p-3 text-sm"
           />
           <button
@@ -1196,24 +1340,29 @@ export function MentalHealthModuleScreen({
             }}
             className="w-full rounded-xl bg-violet-600 hover:bg-violet-700 text-white py-2.5 text-sm font-semibold"
           >
-            Save Mood Check-In
+            {tr('Save Mood Check-In', 'மனநிலை பதிவைச் சேமி')}
           </button>
         </LifeCareCard>
 
         {moodChart.length > 0 && (
           <LifeCareCard>
-            <h2 className="font-bold text-base">Mood Score Trend (1–5)</h2>
+            <h2 className="font-bold text-base">
+              {tr('Mood Score Trend (1–5)', 'மனநிலை மதிப்பெண் போக்கு (1–5)')}
+            </h2>
             <VitalTrendChart values={moodChart} color="#7C3AED" />
           </LifeCareCard>
         )}
 
         {moodLogsState.status === 'loading' ? (
-          <LoadingCard label="Loading mood history..." />
+          <LoadingCard label={tr('Loading mood history...', 'மனநிலை வரலாறு ஏற்றப்படுகிறது...')} />
         ) : moodLogsState.data.length === 0 ? (
           <EmptyStateCard
             icon={Brain}
-            title="No Check-Ins Yet"
-            subtitle="Save your first daily mood check-in to start observing stress and sleep patterns."
+            title={tr('No Check-Ins Yet', 'பதிவுகள் எதுவும் இல்லை')}
+            subtitle={tr(
+              'Save your first daily mood check-in to start observing stress and sleep patterns.',
+              'மன அழுத்தம் மற்றும் தூக்க முறைகளைப் பார்க்க உங்கள் முதல் மனநிலை பதிவைச் சேமிக்கவும்.'
+            )}
           />
         ) : (
           <div className="space-y-2.5">
@@ -1224,8 +1373,11 @@ export function MentalHealthModuleScreen({
                     {m.moodLabel} ({m.moodScore}/5)
                   </div>
                   <div className="flex gap-1.5">
-                    <StatusBadge text={`Sleep ${m.sleepHours}h`} tone="TEAL" />
-                    <StatusBadge text={`Stress ${m.stressLevel}/10`} tone="INFO" />
+                    <StatusBadge text={`${tr('Sleep', 'தூக்கம்')} ${m.sleepHours}h`} tone="TEAL" />
+                    <StatusBadge
+                      text={`${tr('Stress', 'அழுத்தம்')} ${m.stressLevel}/10`}
+                      tone="INFO"
+                    />
                   </div>
                 </div>
                 {m.journalEntry && (

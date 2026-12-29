@@ -94,3 +94,46 @@ export async function explainMedicalReportImage(
   }
   return data.text;
 }
+
+export interface StructuredReportMarker {
+  name: string;
+  observedValue: string;
+  referenceRange: string;
+  status: 'NORMAL' | 'HIGH' | 'LOW' | 'NEEDS_REVIEW';
+  explanation: string;
+}
+
+export interface StructuredReportAnalysis {
+  reportTitle: string;
+  reportCategory: 'LAB_REPORT' | 'PRESCRIPTION' | 'XRAY_SCAN' | 'DISCHARGE_SUMMARY';
+  plainLanguageSummary: string;
+  urgentWarning: boolean;
+  urgentNotice: string;
+  markers: StructuredReportMarker[];
+  questionsForDoctor: string[];
+  nextSteps: string[];
+}
+
+export async function analyzeMedicalReportStructured(params: {
+  fileBase64?: string;
+  mimeType?: string;
+  reportText?: string;
+  reportType?: string;
+  userQuestion?: string;
+  languageCode?: string;
+}): Promise<StructuredReportAnalysis> {
+  const response = await fetch('/api/ai/structured-report', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+
+  const data = (await response.json().catch(() => ({}))) as {
+    analysis?: StructuredReportAnalysis;
+    error?: string;
+  };
+  if (!response.ok || !data.analysis) {
+    throw new Error(data.error || 'Unable to analyze medical report.');
+  }
+  return data.analysis;
+}
